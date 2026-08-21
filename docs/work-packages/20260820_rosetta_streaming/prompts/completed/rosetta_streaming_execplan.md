@@ -44,9 +44,10 @@ prove parity, resource cleanup, and the intended default routing.
       streaming.
 - [x] (2026-08-21 02:48 UTC) Run targeted WEPPpy integration tests without
       changing WEPPpy callers.
-- [x] (2026-08-21 02:48 UTC) Complete benchmark evidence; independent code
-      review remains open.
-- [ ] Complete correctness review and package closeout.
+- [x] (2026-08-21 02:48 UTC) Complete benchmark evidence; the measured
+      latency/RSS tradeoff is recorded with an accepted follow-up trigger.
+- [x] (2026-08-21 03:21 UTC) Complete independent code and correctness review,
+      resolve findings, and close the package.
 
 ## Surprises & Discoveries
 
@@ -77,11 +78,20 @@ prove parity, resource cleanup, and the intended default routing.
   require parity for valid samples and preserve invalid means/validity masks;
   the review artifact should decide whether those legacy higher-moment values
   are part of the supported contract.
+- **Disposition**: The cold-process RSS/latency tradeoff is accepted for this
+  package because bounded model lifetime is the requested default objective and
+  no latency service-level objective was supplied. The measured evidence and
+  follow-up trigger are recorded in
+  `artifacts/20260820_performance_disposition.md`.
+- **Review disposition**: Independent review found no unresolved high or
+  medium findings. A final low-severity cursor-only DB override edge was
+  closed with an explicit database-path guard and regression test.
 
 ## Decision Log
 
 - **Decision**: Make streaming the default for `Rosetta2` and `Rosetta3`, while
-  retaining resident mode at `streaming=False`.
+  retaining resident mode at `streaming=False`. Keep the generic `Rosetta`
+  class and Rosetta4/Rosetta5 resident by default for compatibility.
   **Rationale**: WEPPcloud generally uses a Rosetta instance once or a few
   times; the resident model cache therefore imposes a cost without reliable
   reuse. Keeping the old path makes the change reversible for compatibility.
@@ -105,12 +115,11 @@ prove parity, resource cleanup, and the intended default routing.
 
 ## Outcomes & Retrospective
 
-The implementation and validation milestones are complete. The default path
-now evaluates serialized replicas incrementally and the resident path remains
-available explicitly. Rosetta tests and targeted WEPPpy soil tests pass, but
-the package is not closed: independent code and correctness review remain
-mandatory, and the reviewer must disposition the observed latency tradeoff and
-legacy invalid-sample higher-moment artifacts.
+The implementation, validation, and independent review milestones are complete.
+The default path evaluates serialized replicas incrementally and the resident
+path remains available explicitly. Rosetta tests and targeted WEPPpy soil tests
+pass. The package is closed with an accepted performance follow-up trigger for
+representative disturbed9002_wbt workloads.
 
 ## Context and Orientation
 
@@ -257,7 +266,7 @@ The package directory contains:
 
 Implementation and validation evidence captured on 2026-08-21:
 
-    Rosetta tests: 13 passed, 1 skipped, 8 subtests passed
+    Rosetta tests: 18 passed, 1 skipped, 8 subtests passed
     WEPPpy targeted soil tests: 72 passed, 2 warnings
     Rosetta benchmark: 1 passed
     Rosetta3 cold-process peak RSS: 83,408 KB streaming; 86,400 KB resident
@@ -276,9 +285,11 @@ evidence.
 
 The final public interface must include a boolean `streaming` option on the
 Rosetta prediction route used by `Rosetta2` and `Rosetta3`, defaulting to
-`True`, while preserving existing input/output arguments. The exact placement
-of the option may follow the current constructor/prediction API, but it must be
-consistent and documented.
+`True`, while preserving existing input/output arguments. The generic
+`Rosetta` class and Rosetta4/Rosetta5 retain resident defaults; their callers
+may explicitly opt into streaming. The exact placement of the option may
+follow the current constructor/prediction API, but it must be consistent and
+documented.
 
 The resident implementation remains the reference selected by
 `streaming=False`. The streaming implementation must use the existing DuckDB
@@ -301,3 +312,6 @@ code/correctness review mandatory.
 2026-08-21 02:48 UTC: Updated the plan with the implemented streaming path,
 real-database parity evidence, targeted WEPPpy test results, benchmark/RSS
 measurements, and the remaining independent-review gate.
+
+2026-08-21 03:21 UTC: Updated the plan with the independent review verdict,
+resolved findings, final cursor-only DB guard, and package closeout.

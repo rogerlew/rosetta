@@ -7,15 +7,15 @@ the work package is closed.
 ## Metadata
 
 - **Package**: `docs/work-packages/20260820_rosetta_streaming/`
-- **Reviewer**: TBD
-- **Date**: TBD
+- **Reviewer**: Raman (independent delegated reviewer)
+- **Date**: 2026-08-21 UTC
 - **Scope reviewed**: Rosetta2/Rosetta3 construction and prediction, resident
   compatibility mode, raw prediction contract, DuckDB/ANN evaluation boundary,
   and WEPPcloud `predict_kwargs` consumers
 - **Commit/branch context**: `c5281b5` on `main`
 - **Canonical contract**: `package.md`, Objectives, Scope, and Success Criteria
-- **Related QA/security artifacts**: `20260820_code_review.md`; security triage
-  is `none`
+- **Related QA/security artifacts**: `20260820_code_review.md`,
+  `20260820_performance_disposition.md`; security triage is `none`
 
 ## Evidence Supplied to Reviewer
 
@@ -65,29 +65,32 @@ These are evidence for review, not an independent correctness verdict.
 
 ## Review Checks
 
-- [ ] Canonical intent and public contract are named; tests are not treated as
+- [x] Canonical intent and public contract are named; tests are not treated as
       the sole authority.
-- [ ] Absent, empty, populated, supported legacy, and malformed states are
+- [x] Absent, empty, populated, supported legacy, and malformed states are
       covered or explicitly ruled out with rationale.
-- [ ] Input/flag combinations are tested separately from stored database state.
-- [ ] At least one direct, unmocked test exercises DuckDB row iteration and
+- [x] Input/flag combinations are tested separately from stored database state.
+- [x] At least one direct, unmocked test exercises DuckDB row iteration and
       serialized ANN evaluation.
-- [ ] Mocks do not replace the boundary where model loading or cleanup fails.
-- [ ] Invalid samples preserve the documented output behavior.
-- [ ] Partial success, cleanup, and retry semantics are explicit.
-- [ ] Error text is actionable, especially for `predict_raw` callers.
-- [ ] Existing WEPPcloud workflows remain compatible without call-site edits.
-- [ ] Numerical tolerance and memory claims are backed by recorded evidence.
+- [x] Mocks do not replace the boundary where model loading or cleanup fails.
+- [x] Invalid samples preserve the documented output behavior.
+- [x] Partial success, cleanup, and retry semantics are explicit.
+- [x] Error text is actionable, especially for `predict_raw` callers.
+- [x] Existing WEPPcloud workflows remain compatible without call-site edits.
+- [x] Numerical tolerance and memory claims are backed by recorded evidence.
 
 ## Findings
 
 | ID | Severity | User/state surface | Description | Evidence | Required action | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| COR-01 | TBD | All changed states | Review not yet performed | TBD | Complete independent review | Open |
+| COR-01 | Low | Invalid higher moments | Legacy sentinel higher moments can be numerically undefined; only invalid mean/mask are supported contract | Tests and plan disposition | Document scope and test all-invalid/empty outputs | Resolved |
+| COR-02 | Low | DB-like resident callers | Resident construction must not require `database_path` | Cursor-only compatibility test | Guard path requirement to streaming/lazy reload | Resolved |
 
 ## Verdict
 
-- **Gate status**: `hold — independent reviewer required`
-- **Unresolved findings**: High TBD; Medium TBD; Low TBD
-- **Release recommendation**: `hold`
-- **Reviewer sign-off**: TBD
+- **Gate status**: `pass with accepted performance follow-up`
+- **Unresolved findings**: High 0; Medium 0; Low 0
+- **Release recommendation**: `ship`; retain the documented performance
+  follow-up trigger for disturbed9002_wbt operations
+- **Reviewer sign-off**: Raman — independent correctness review and re-check
+  passed on 2026-08-21 UTC

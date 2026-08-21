@@ -771,11 +771,13 @@ class ANN_MODEL(object):
 
     def __init__(self, model_id, db, streaming=False):
         self._streaming = streaming
-        self._database_path = db.database_path
+        self._database_path = getattr(db, 'database_path', None)
         self._ann_sequence = None
         self.model_id = model_id
 
         if streaming:
+            if self._database_path is None:
+                raise ValueError('streaming=True requires a DB with database_path')
             with closing(db.get_cursor()) as cursor:
                 cursor.execute(f'SELECT COUNT(*) FROM ({self._ann_query()})')
                 self._nmodel = int(cursor.fetchone()[0])
@@ -815,6 +817,9 @@ class ANN_MODEL(object):
         if db is None:
             from .db import DB
 
+            if self._database_path is None:
+                raise ValueError('Resident ANN loading requires a DB with database_path')
+
             with DB(database_path=self._database_path) as resident_db:
                 self._load_resident(resident_db)
             return
@@ -828,6 +833,9 @@ class ANN_MODEL(object):
 
     def _iter_anns(self):
         from .db import DB
+
+        if self._database_path is None:
+            raise ValueError('streaming=True requires a DB with database_path')
 
         with DB(database_path=self._database_path) as db:
             with closing(db.get_cursor()) as cursor:

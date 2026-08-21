@@ -7,9 +7,10 @@
 
 **Timezone**: UTC
 **Started**: 2026-08-21 02:24 UTC
-**Current phase**: Testing / Review
-**Last updated**: 2026-08-21 02:48 UTC
-**Next milestone**: Complete independent code and correctness review.
+**Current phase**: Closed
+**Last updated**: 2026-08-21 03:21 UTC
+**Next milestone**: Monitor the accepted disturbed9002_wbt latency follow-up
+  trigger; no package work remains.
 **Security impact**: `none`
 **Dedicated security review**: `no`
 **Security artifact**: N/A
@@ -18,13 +19,11 @@
 
 ### Ready / Backlog
 
-- [ ] Obtain independent code review and complete correctness review.
+- None.
 
 ### In Progress
 
-- [ ] Independent review gate — implementation is complete, but package closure
-      is intentionally held until a reviewer other than the implementation
-      author signs both artifacts.
+- None.
 
 ### Blocked
 
@@ -44,16 +43,24 @@
       (2026-08-21 02:46 UTC).
 - [x] Implement streaming summary evaluation for Rosetta2/Rosetta3 and legacy
       PTF model numbers 102–105 (2026-08-21 02:46 UTC).
+- [x] Preserve resident defaults for generic `Rosetta`, Rosetta4, and
+      Rosetta5; streaming remains an explicit opt-in for those classes
+      (2026-08-21 03:25 UTC).
 - [x] Add streaming parity, cursor, raw-contract, default-state, and resident
       override tests (2026-08-21 02:47 UTC).
 - [x] Update README and CLI raw-output behavior (2026-08-21 02:47 UTC).
-- [x] Run Rosetta suite: 13 passed, 1 skipped, 8 subtests passed
-      (2026-08-21 02:47 UTC).
+- [x] Run Rosetta suite: 18 passed, 1 skipped, 8 subtests passed
+      (2026-08-21 03:21 UTC).
 - [x] Run targeted WEPPpy soil consumers: 72 passed, 2 warnings
       (2026-08-21 02:48 UTC).
 - [x] Run opt-in benchmark: 1 passed; streaming Rosetta3 prediction mean
       0.256130 s and Rosetta2 prediction mean 0.259666 s over 3 runs
       (2026-08-21 02:48 UTC).
+- [x] Disposition the latency/RSS tradeoff with an apples-to-apples cold
+      process measurement and follow-up trigger
+      (2026-08-21 03:25 UTC).
+- [x] Complete independent code and correctness review; resolve all findings
+      and close the package (2026-08-21 03:21 UTC).
 
 ## Timeline
 
@@ -80,7 +87,7 @@ public API routing, tests, and downstream WEPPcloud behavior.
    plan, evidence, and gates repository-local and discoverable.
 
 **Decision**: Use `docs/work-packages/YYYYMMDD_slug/` with `package.md`,
-`tracker.md`, an active ExecPlan, and review artifacts.
+`tracker.md`, an ExecPlan, and review artifacts.
 
 **Impact**: This package is the authoritative implementation handoff for the
 Rosetta refactor. Rosetta does not yet have WEPPpy's `wctl`; commands and
@@ -126,11 +133,11 @@ than a silently expensive or incomplete streaming result.
 
 | Risk | Severity | Likelihood | Mitigation | Status |
 |------|----------|------------|------------|--------|
-| Online summary accumulation differs from current NumPy aggregation | High | Medium | Real-database parity tests for both model generations and PTF models | Open |
-| Streaming opens or leaks too many database resources | High | Medium | Direct cursor lifecycle tests and repeated prediction test | Open |
-| Resident compatibility path changes accidentally | Medium | Low | Keep old path behind explicit flag and run existing raw/PTF tests | Open |
-| Streaming improves RSS but harms latency materially | Medium | Medium | Record peak RSS and prediction timing before/after | Observed; review disposition needed |
-| A hidden caller depends on `predict_raw` default behavior | Medium | Low | Repository-wide search plus explicit API error test and release note | Open |
+| Online summary accumulation differs from current NumPy aggregation | High | Medium | Real-database parity tests for both model generations and PTF models | Resolved |
+| Streaming opens or leaks too many database resources | High | Medium | Direct cursor lifecycle tests and repeated prediction test | Resolved |
+| Resident compatibility path changes accidentally | Medium | Low | Keep old path behind explicit flag and run existing raw/PTF tests | Resolved |
+| Streaming improves RSS but harms latency materially | Medium | Medium | Record peak RSS and prediction timing before/after; accept measured tradeoff for the bounded-memory default and revisit if workload SLA is exceeded | Accepted with follow-up |
+| A hidden caller depends on `predict_raw` default behavior | Medium | Low | Repository-wide search plus explicit API error test and release note | Resolved; no production caller found |
 
 ## Verification Checklist
 
@@ -143,11 +150,11 @@ than a silently expensive or incomplete streaming result.
 
 ### Review
 
-- [ ] Independent code review completed in
+- [x] Independent code review completed in
       `artifacts/20260820_code_review.md`.
-- [ ] Independent correctness review completed in
+- [x] Independent correctness review completed in
       `artifacts/20260820_correctness_review.md`.
-- [ ] No unresolved high/medium review findings.
+- [x] No unresolved high/medium review findings.
 
 ### Testing
 
@@ -165,7 +172,7 @@ than a silently expensive or incomplete streaming result.
 - [x] Peak RSS comparison captured for representative Rosetta2 and Rosetta3
       prediction.
 - [x] Latency and database I/O observations recorded.
-- [ ] Any regression against agreed threshold is reviewed and dispositioned.
+- [x] Any regression against agreed threshold is reviewed and dispositioned.
 
 ## Progress Notes
 
@@ -183,8 +190,9 @@ than a silently expensive or incomplete streaming result.
 **Blockers encountered**:
 
 - Independent code and correctness review remain required for package closure.
-- Streaming is slower in the current cold-process benchmark and the reviewer
-  must decide whether the measured tradeoff is acceptable.
+- Streaming is slower in the current cold-process benchmark; the measured
+  tradeoff is recorded and accepted for this memory-focused package, with a
+  follow-up trigger if representative WEPPcloud latency is unacceptable.
 
 **Next steps**:
 
@@ -193,8 +201,22 @@ than a silently expensive or incomplete streaming result.
 3. If review passes, update the package closure notes and push the final
    implementation commit.
 
-**Test results**: `pytest -q` → 13 passed, 1 skipped, 8 subtests passed;
+**Test results**: `pytest -q` → 18 passed, 1 skipped, 8 subtests passed;
 targeted WEPPpy → 72 passed, 2 warnings; opt-in benchmark → 1 passed.
+
+### 2026-08-21 03:21 UTC: Independent review disposition and closeout
+
+**Agent/Contributor**: Raman (independent reviewer), Codex (implementation)
+
+Raman's re-check resolved CODE-01 through CODE-05 with no remaining blocking
+finding. A final low-severity edge concerning cursor-only DB wrappers and
+runtime streaming overrides was also closed by rejecting streaming when no
+database path is available, with a regression test. Code and correctness
+review artifacts now pass with no unresolved high or medium findings.
+
+**Closeout decision**: Ship the implementation. The measured cold-process
+latency/RSS tradeoff is accepted for the memory-focused objective; the
+performance artifact defines the follow-up trigger for disturbed9002_wbt.
 
 ## Watch List
 
@@ -221,8 +243,8 @@ raw-output restriction, testing, and independent-review gates.
 ## Handoff Summary
 
 **From**: Codex
-**To**: Independent reviewer / next maintainer
-**Date**: 2026-08-21 02:48 UTC
+**To**: Rosetta maintainers
+**Date**: 2026-08-21 03:21 UTC
 
 **What's complete**:
 
@@ -230,15 +252,14 @@ raw-output restriction, testing, and independent-review gates.
 - Streaming implementation, tests, API documentation, and benchmark evidence
   are complete.
 - Active implementation plan and review gates contain current evidence.
-- Package remains open solely because independent code/correctness review is
-  required.
+- Package is closed after independent code/correctness review; follow-up is
+  limited to the documented operational latency trigger.
 
 **What's next**:
 
-1. Inspect the implementation diff and test evidence against the active
-   ExecPlan.
-2. Complete both review artifacts with an independent verdict.
-3. Resolve any high/medium findings, then close and push the package.
+1. Monitor representative disturbed9002_wbt latency if this becomes
+   operationally measurable.
+2. Open a focused optimization package only if the documented trigger fires.
 
 **Files modified this session**:
 
@@ -261,13 +282,10 @@ raw-output restriction, testing, and independent-review gates.
 - `docs/work-packages/README.md`
 - `docs/work-packages/20260820_rosetta_streaming/package.md`
 - `docs/work-packages/20260820_rosetta_streaming/tracker.md`
-- `docs/work-packages/20260820_rosetta_streaming/prompts/active/rosetta_streaming_execplan.md`
+- `docs/work-packages/20260820_rosetta_streaming/prompts/completed/rosetta_streaming_execplan.md`
 - `docs/work-packages/20260820_rosetta_streaming/artifacts/20260820_code_review.md`
 - `docs/work-packages/20260820_rosetta_streaming/artifacts/20260820_correctness_review.md`
 
-**Tests to run before closeout**:
+**Final tests**:
 
     pytest -q
-
-Add the focused Rosetta and targeted WEPPpy commands to the ExecPlan and
-tracker once the implementation test layout is finalized.

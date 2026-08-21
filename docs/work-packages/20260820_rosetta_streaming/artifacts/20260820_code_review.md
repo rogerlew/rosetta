@@ -6,16 +6,18 @@ other than the implementation author before the work package is closed.
 ## Metadata
 
 - **Package**: `docs/work-packages/20260820_rosetta_streaming/`
-- **Reviewer**: TBD
-- **Review date**: TBD
-- **Implementation commit/branch**: `c5281b5` on `main`
+- **Reviewer**: Raman (independent delegated reviewer)
+- **Review date**: 2026-08-21 UTC
+- **Implementation commit/branch**: `main`; implementation baseline `c5281b5`,
+  followed by review-disposition changes
 - **Files reviewed**: `db.py`, `ann.py`, `rosetta.py`, `tests/`, and related
   documentation
-- **Test commands reviewed**: TBD
+- **Test commands reviewed**: `pytest -q`; focused streaming/regression tests;
+  targeted WEPPpy soil tests via `wctl run-pytest`
 
 ## Implementation Evidence Supplied to Reviewer
 
-- Rosetta suite: `pytest -q` → 13 passed, 1 skipped, 8 subtests passed.
+- Rosetta suite: `pytest -q` → 18 passed, 1 skipped, 8 subtests passed.
 - Targeted WEPPpy soil consumers: 72 passed, 2 warnings.
 - Default-state tests show `ANN_MODEL._ann_sequence is None` after default
   Rosetta2/Rosetta3 construction and repeated streaming prediction.
@@ -23,6 +25,8 @@ other than the implementation author before the work package is closed.
   across valid and invalid multi-sample inputs.
 - Cold-process RSS sample: Rosetta3 83,408 KB streaming vs. 86,400 KB
   resident; Rosetta2 82,280 KB streaming vs. 86,016 KB resident.
+- Follow-up pass added compatibility, all-invalid/empty-summary, and
+  parse-failure cleanup tests.
 
 These are evidence for review, not an independent review verdict.
 
@@ -35,36 +39,43 @@ functional, and raw output cannot silently reintroduce full replica memory.
 
 ## Checklist
 
-- [ ] Public `streaming=True` default is present and documented for Rosetta2.
-- [ ] Public `streaming=True` default is present and documented for Rosetta3.
-- [ ] `streaming=False` selects the existing resident compatibility path.
-- [ ] `predict_raw` explicitly rejects streaming mode and retains resident raw
+- [x] Public `streaming=True` default is present and documented for Rosetta2.
+- [x] Public `streaming=True` default is present and documented for Rosetta3.
+- [x] `streaming=False` selects the existing resident compatibility path.
+- [x] `predict_raw` explicitly rejects streaming mode and retains resident raw
       behavior.
-- [ ] Incremental database iteration does not materialize all replica rows.
-- [ ] Per-replica ANN objects and cursors have bounded lifetimes.
-- [ ] Online summary statistics preserve the existing public output contract.
-- [ ] Invalid samples, multi-sample inputs, scaling, and output ordering are
+- [x] Incremental database iteration does not materialize all replica rows.
+- [x] Per-replica ANN objects and cursors have bounded lifetimes.
+- [x] Online summary statistics preserve the existing public output contract.
+- [x] Invalid samples, multi-sample inputs, scaling, and output ordering are
       preserved.
-- [ ] No silent fallback hides a streaming failure by switching to resident
+- [x] No silent fallback hides a streaming failure by switching to resident
       mode.
-- [ ] Tests use the real serialized database at the changed persistence/model
+- [x] Tests use the real serialized database at the changed persistence/model
       boundary where required.
-- [ ] Memory/object evidence directly demonstrates the intended behavior.
-- [ ] No unrelated dependency, API, scientific-model, or WEPPpy call-site
+- [x] Memory/object evidence directly demonstrates the intended behavior.
+- [x] No unrelated dependency, API, scientific-model, or WEPPpy call-site
       change is included.
-- [ ] Documentation and error messages give callers actionable migration
+- [x] Documentation and error messages give callers actionable migration
       guidance.
 
 ## Findings
 
 | ID | Severity | Location | Finding | Required action | Status |
 | --- | --- | --- | --- | --- | --- |
-| CODE-01 | TBD | TBD | Review not yet performed | Complete independent review | Open |
+| CODE-01 | Medium | `rosetta.py` defaults | Initial implementation broadened streaming defaults to generic Rosetta4/Rosetta5 | Preserve compatibility defaults or expand contract | Resolved — defaults narrowed to Rosetta2/Rosetta3; tests/docs updated |
+| CODE-02 | Medium | performance evidence | Initial evidence did not explicitly disposition the latency/RSS tradeoff | Run apples-to-apples measurement and record acceptance/follow-up | Resolved — see `20260820_performance_disposition.md` |
+| CODE-03 | Low | invalid/empty tests | Higher-moment parity coverage was incomplete | Cover all-invalid and empty summary fields; document invalid multi-sample sentinel scope | Resolved — tests added; undefined legacy sentinel higher moments documented |
+| CODE-04 | Low | cleanup tests | No parse-failure cleanup test | Exercise iterator cleanup on ANN parse failure | Resolved — `test_streaming_prediction_closes_db_on_replica_parse_failure` |
+| CODE-05 | Low | `ANN_MODEL` DB dependency | Streaming path assumed concrete `DB.database_path` for all callers | Defer requirement to streaming and preserve cursor-only resident wrappers | Resolved — guarded requirement and compatibility test added |
+| CODE-06 | Low | runtime streaming override | A cursor-only resident wrapper could be overridden to streaming and reopen the bundled database implicitly | Reject streaming when no database path is available | Resolved — `_iter_anns` now raises an actionable error; regression test added |
 
 ## Verdict
 
-- **Gate status**: `hold — independent reviewer required`
-- **Unresolved high findings**: TBD
-- **Unresolved medium findings**: TBD
-- **Release recommendation**: `hold`
-- **Reviewer sign-off**: TBD
+- **Gate status**: `pass with accepted performance follow-up`
+- **Unresolved high findings**: 0
+- **Unresolved medium findings**: 0
+- **Release recommendation**: `ship`; monitor the documented latency trigger
+  for a future optimization package if disturbed9002_wbt measurements require it
+- **Reviewer sign-off**: Raman — independent review and re-check passed on
+  2026-08-21 UTC; no unresolved high/medium findings

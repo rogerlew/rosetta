@@ -100,8 +100,10 @@ The `Rosetta` class is intended to be backwards compatible with the original lib
 
 Rosetta2 and Rosetta3 use streaming prediction by default. Streaming evaluates
 one serialized ANN replica at a time and retains only summary accumulators, so
-normal predictions do not keep all replicas in memory. Pass `streaming=False`
-to the constructor when compatibility with the resident model path is needed.
+normal predictions do not keep all replicas in memory. The generic `Rosetta`
+class and Rosetta4/Rosetta5 retain their resident compatibility default; pass
+`streaming=True` to opt those classes into streaming. Pass `streaming=False`
+to any constructor when compatibility with the resident model path is needed.
 The replica-level `predict_raw` API is resident-only and must be called with
 `streaming=False`.
 

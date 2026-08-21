@@ -34,7 +34,7 @@ from .db import DB
 
 
 class Rosetta(object):
-    def __init__(self, model_no, debug=False, streaming=True):
+    def __init__(self, model_no, debug=False, streaming=False):
         """
         :param model_no: Specifies model (note model 1 and 101 are still missing: textural tables of parameters)
             2 NEW SSC (sand, silt, clay)
@@ -50,6 +50,11 @@ class Rosetta(object):
             SSC in weight %
             BD in g/cm3
             TH33 and T1500 as cm3/cm3
+
+            :param streaming: Use bounded-memory replica evaluation. The
+                Rosetta2 and Rosetta3 convenience classes enable this by
+                default; the generic compatibility class retains resident
+                behavior unless explicitly opted in.
         """
         self.debug = debug
         self.streaming = streaming
@@ -209,7 +214,7 @@ class Rosetta(object):
 
 
 class Rosetta5(Rosetta):
-    def __init__(self, debug=False, streaming=True):
+    def __init__(self, debug=False, streaming=False):
         Rosetta.__init__(self, model_no=5, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, bd, th33, th1500, 
@@ -222,7 +227,7 @@ class Rosetta5(Rosetta):
 
 
 class Rosetta4(Rosetta):
-    def __init__(self, debug=False, streaming=True):
+    def __init__(self, debug=False, streaming=False):
         Rosetta.__init__(self, model_no=4, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, bd, th33, calc_wilting_point=True, calc_field_capacity=True):

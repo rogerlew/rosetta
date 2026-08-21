@@ -1,6 +1,6 @@
 # Rosetta Streaming Prediction Refactor
 
-**Status**: Open (2026-08-21 UTC)
+**Status**: Closed (2026-08-21 UTC)
 **Timezone**: UTC
 **Repository**: `/workdir/rosetta`
 
@@ -21,7 +21,8 @@ requested summary. The existing resident implementation remains available via
 
 ## Objectives
 
-- Make `Rosetta2` and `Rosetta3` default to `streaming=True`.
+- Make `Rosetta2` and `Rosetta3` default to `streaming=True` while preserving
+  the generic `Rosetta` and Rosetta4/Rosetta5 resident defaults.
 - Preserve numerical behavior of the default summary prediction within an
   agreed tolerance by comparing streaming and resident paths on real Rosetta
   databases and representative inputs.
@@ -38,7 +39,8 @@ requested summary. The existing resident implementation remains available via
 
 ### Included
 
-- `Rosetta`, `Rosetta2`, and `Rosetta3` API routing in `rosetta.py`.
+- `Rosetta`, `Rosetta2`, and `Rosetta3` API routing in `rosetta.py`, including
+  compatibility behavior for Rosetta4/Rosetta5.
 - Incremental replica access and any supporting database cursor interface in
   `db.py`.
 - Streaming ANN/`PTF_Model` evaluation and online summary accumulation in
@@ -97,7 +99,7 @@ requested summary. The existing resident implementation remains available via
 - [x] Existing Rosetta and targeted WEPPpy tests pass.
 - [x] API/module documentation explains the default, compatibility flag, and
       raw-output restriction.
-- [ ] The independent code review and correctness review artifacts are marked
+- [x] The independent code review and correctness review artifacts are marked
       pass with no unresolved high/medium findings.
 
 ## Parameterization ADR Gate
@@ -178,12 +180,13 @@ not a temporary incident mitigation. No temporary callus is introduced.
 At scaffold time, the package deliverables are:
 
 - This package brief and the living tracker.
-- An active, self-contained ExecPlan.
+- A completed, self-contained ExecPlan under `prompts/completed/`.
 - Correctness and code-review gate artifacts.
 - A test plan that must be completed before implementation closeout.
 
-Implementation and test deliverables are now present. The package remains open
-until the independent review artifacts are completed and signed off.
+Implementation, test, performance, and independent review deliverables are
+complete. The package is closed with an accepted performance follow-up trigger
+for representative disturbed9002_wbt workloads.
 
 - `db.py` provides incremental DuckDB row iteration and database-path reuse.
 - `ann.py` defers ANN construction, streams replica evaluation, and accumulates
@@ -193,9 +196,11 @@ until the independent review artifacts are completed and signed off.
 - `tests/test_streaming.py` covers cursor behavior, model generations,
   resident parity, API contracts, empty input, and state lifetime.
 - `README.md` and `__main__.py` document and exercise the public contract.
+- `artifacts/20260820_performance_disposition.md` records the apples-to-apples
+  RSS/latency measurement and accepted tradeoff.
 
-Validation evidence is recorded in the tracker and active ExecPlan. Final
-review links must be added before package closure.
+Validation evidence and final review sign-offs are recorded in the tracker,
+ExecPlan, and review artifacts.
 
 ## Follow-up Work
 
@@ -205,5 +210,7 @@ review links must be added before package closure.
 
 ## Closure Notes
 
-This section remains open until implementation, tests, independent review, and
-correctness review are complete.
+Closed 2026-08-21 UTC after Raman's independent code and correctness review
+re-check. All high and medium findings are resolved; the only accepted
+condition is to revisit ANN parsing/I/O optimization if a representative
+disturbed9002_wbt workload exceeds its operational latency budget.

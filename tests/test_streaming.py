@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -9,9 +10,18 @@ _PROJECT_ROOT = _TESTS_DIR.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from rosetta import Rosetta2, Rosetta3  # noqa: E402
+from rosetta import Rosetta, Rosetta2, Rosetta3  # noqa: E402
 from rosetta.ann import PTF_Model  # noqa: E402
 from rosetta.db import DB  # noqa: E402
+import rosetta.db as db_module  # noqa: E402
+
+
+class _CursorOnlyDB:
+    def __init__(self, db):
+        self._db = db
+
+    def get_cursor(self):
+        return self._db.get_cursor()
 
 
 class RosettaStreamingTests(unittest.TestCase):
@@ -40,6 +50,28 @@ class RosettaStreamingTests(unittest.TestCase):
                     all(ann_model._ann_sequence is None for ann_model in model.ptf_model.ann_models)
                 )
                 self.assertTrue(all(ann_model.nmodel > 900 for ann_model in model.ptf_model.ann_models))
+
+    def test_generic_rosetta_retains_resident_compatibility_default(self):
+        model = Rosetta(model_no=3)
+
+        self.assertFalse(model.streaming)
+        self.assertTrue(all(ann_model._ann_sequence for ann_model in model.ptf_model.ann_models))
+
+    def test_resident_mode_accepts_cursor_only_db_compatibility_wrapper(self):
+        data = np.array([[45.0], [35.0], [20.0], [1.45]])
+        with DB() as db:
+            model = PTF_Model(3, _CursorOnlyDB(db), streaming=False)
+            result = model.predict(data, summary_data=True, streaming=False)
+
+        self.assertTrue(result['sum_res_bool'].all())
+
+    def test_streaming_override_rejects_cursor_only_db(self):
+        data = np.array([[45.0], [35.0], [20.0], [1.45]])
+        with DB() as db:
+            model = PTF_Model(3, _CursorOnlyDB(db), streaming=False)
+
+        with self.assertRaisesRegex(ValueError, 'requires a DB with database_path'):
+            model.predict(data, summary_data=True, streaming=True)
 
     def test_streaming_matches_resident_summary_for_all_model_generations(self):
         inputs = {
@@ -125,6 +157,31 @@ class RosettaStreamingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'requires streaming=False'):
                 model.predict(data, summary_data=False)
 
+    def test_streaming_prediction_closes_db_on_replica_parse_failure(self):
+        closed = []
+
+        class TrackingDB:
+            def __init__(self, *args, **kwargs):
+                self._db = DB(*args, **kwargs)
+
+            def __enter__(self):
+                return self._db.__enter__()
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                closed.append(True)
+                return self._db.__exit__(exc_type, exc_value, traceback)
+
+        with DB() as db:
+            model = PTF_Model(2, db, streaming=True).ann_models[0]
+
+        model._ann_from_row = lambda row: (_ for _ in ()).throw(ValueError('malformed ANN'))
+        with patch.object(db_module, 'DB', TrackingDB):
+            with self.assertRaisesRegex(ValueError, 'malformed ANN'):
+                list(model._iter_anns())
+
+        self.assertEqual([True], closed)
+        self.assertIsNone(model._ann_sequence)
+
     def test_empty_sample_input_preserves_summary_shapes(self):
         data = np.empty((4, 0), dtype=float)
         with DB() as db:
@@ -140,6 +197,35 @@ class RosettaStreamingTests(unittest.TestCase):
             self.assertEqual((5, 0), result['sum_res_mean'].shape)
             self.assertEqual((5, 0), result['sum_res_bool'].shape)
             self.assertEqual((5, 5, 0), result['sum_res_cov'].shape)
+        for key in (
+            'sum_res_mean',
+            'sum_res_std',
+            'sum_res_cov',
+            'sum_res_skew',
+            'sum_res_kurt',
+        ):
+            np.testing.assert_allclose(streaming[key], resident[key], equal_nan=True)
+        np.testing.assert_array_equal(streaming['sum_res_bool'], resident['sum_res_bool'])
+
+    def test_all_invalid_input_preserves_all_summary_fields(self):
+        data = np.array([[40.0], [30.0], [10.0]])
+        with DB() as db:
+            resident = PTF_Model(2, db, streaming=False).predict(
+                data,
+                summary_data=True,
+                streaming=False,
+            )
+        with DB() as db:
+            streaming = PTF_Model(2, db, streaming=True).predict(data, summary_data=True)
+
+        for key in (
+            'sum_res_mean',
+            'sum_res_std',
+            'sum_res_cov',
+            'sum_res_skew',
+            'sum_res_kurt',
+        ):
+            np.testing.assert_allclose(streaming[key], resident[key], equal_nan=True)
         np.testing.assert_array_equal(streaming['sum_res_bool'], resident['sum_res_bool'])
 
 
