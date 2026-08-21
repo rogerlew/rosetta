@@ -12,7 +12,7 @@ the work package is closed.
 - **Scope reviewed**: Rosetta2/Rosetta3 construction and prediction, resident
   compatibility mode, raw prediction contract, DuckDB/ANN evaluation boundary,
   and WEPPcloud `predict_kwargs` consumers
-- **Commit/branch context**: TBD
+- **Commit/branch context**: `c5281b5` on `main`
 - **Canonical contract**: `package.md`, Objectives, Scope, and Success Criteria
 - **Related QA/security artifacts**: `20260820_code_review.md`; security triage
   is `none`

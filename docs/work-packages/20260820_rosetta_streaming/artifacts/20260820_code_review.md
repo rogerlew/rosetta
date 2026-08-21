@@ -8,7 +8,7 @@ other than the implementation author before the work package is closed.
 - **Package**: `docs/work-packages/20260820_rosetta_streaming/`
 - **Reviewer**: TBD
 - **Review date**: TBD
-- **Implementation commit/branch**: TBD
+- **Implementation commit/branch**: `c5281b5` on `main`
 - **Files reviewed**: `db.py`, `ann.py`, `rosetta.py`, `tests/`, and related
   documentation
 - **Test commands reviewed**: TBD
