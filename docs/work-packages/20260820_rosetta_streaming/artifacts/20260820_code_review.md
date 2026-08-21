@@ -13,6 +13,19 @@ other than the implementation author before the work package is closed.
   documentation
 - **Test commands reviewed**: TBD
 
+## Implementation Evidence Supplied to Reviewer
+
+- Rosetta suite: `pytest -q` → 13 passed, 1 skipped, 8 subtests passed.
+- Targeted WEPPpy soil consumers: 72 passed, 2 warnings.
+- Default-state tests show `ANN_MODEL._ann_sequence is None` after default
+  Rosetta2/Rosetta3 construction and repeated streaming prediction.
+- Real-database parity tests cover model numbers 2, 3, 102, 103, 104, and 105
+  across valid and invalid multi-sample inputs.
+- Cold-process RSS sample: Rosetta3 83,408 KB streaming vs. 86,400 KB
+  resident; Rosetta2 82,280 KB streaming vs. 86,016 KB resident.
+
+These are evidence for review, not an independent review verdict.
+
 ## Review Contract
 
 The reviewer must inspect the actual diff and test evidence. A green test suite
@@ -50,7 +63,7 @@ functional, and raw output cannot silently reintroduce full replica memory.
 
 ## Verdict
 
-- **Gate status**: `not started`
+- **Gate status**: `hold — independent reviewer required`
 - **Unresolved high findings**: TBD
 - **Unresolved medium findings**: TBD
 - **Release recommendation**: `hold`

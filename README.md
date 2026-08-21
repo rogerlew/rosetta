@@ -98,6 +98,13 @@ TH33 and T1500 as cm3/cm3<br/>
 
 The `Rosetta` class is intended to be backwards compatible with the original library. A more pythonic interface is provided by `Rosetta3()` (`Rosetta(model_no=3)` (also `Rosetta2`, `Rosetta4` and `Rosetta5`). These provide a `.predict_kwargs()` method that accepts parameters as arguments and return scalars. By default these will also estimate wilting point and field capacity.
 
+Rosetta2 and Rosetta3 use streaming prediction by default. Streaming evaluates
+one serialized ANN replica at a time and retains only summary accumulators, so
+normal predictions do not keep all replicas in memory. Pass `streaming=False`
+to the constructor when compatibility with the resident model path is needed.
+The replica-level `predict_raw` API is resident-only and must be called with
+`streaming=False`.
+
 ```python
 > from rosetta import Rosetta3
 > ros = Rosetta3()
@@ -109,6 +116,13 @@ The `Rosetta` class is intended to be backwards compatible with the original lib
  'ks': 1047.97575913,
  'wp': 0.2437112, 
  'fc': 0.34023513}
+```
+
+For example, explicit resident mode is available for legacy raw output:
+
+```python
+> ros = Rosetta3(streaming=False)
+> raw = ros.predict_raw(np.array([[35.0, 50.0, 15.0, 0.2]]), streaming=False)
 ```
 
 ## CLI interface by calling Rosetta as a module

@@ -85,17 +85,17 @@ requested summary. The existing resident implementation remains available via
 
 ## Success Criteria
 
-- [ ] Rosetta2 and Rosetta3 default to streaming prediction.
-- [ ] Streaming prediction matches resident summary output within documented
+- [x] Rosetta2 and Rosetta3 default to streaming prediction.
+- [x] Streaming prediction matches resident summary output within documented
       tolerances for model 2, model 3, and representative underlying PTF
       models.
-- [ ] Default construction/prediction does not retain all 1,000 ANN model
+- [x] Default construction/prediction does not retain all 1,000 ANN model
       objects; a direct test or benchmark records the evidence.
-- [ ] `predict_raw(..., streaming=True)` fails with a clear, intentional API
+- [x] `predict_raw(..., streaming=True)` fails with a clear, intentional API
       error, while `predict_raw(..., streaming=False)` preserves legacy use.
-- [ ] Tests cover valid, invalid, empty, and multi-sample input behavior.
-- [ ] Existing Rosetta and targeted WEPPpy tests pass.
-- [ ] API/module documentation explains the default, compatibility flag, and
+- [x] Tests cover valid, invalid, empty, and multi-sample input behavior.
+- [x] Existing Rosetta and targeted WEPPpy tests pass.
+- [x] API/module documentation explains the default, compatibility flag, and
       raw-output restriction.
 - [ ] The independent code review and correctness review artifacts are marked
       pass with no unresolved high/medium findings.
@@ -182,8 +182,20 @@ At scaffold time, the package deliverables are:
 - Correctness and code-review gate artifacts.
 - A test plan that must be completed before implementation closeout.
 
-Implementation, test results, benchmark evidence, and final review links must
-be added before this package is closed.
+Implementation and test deliverables are now present. The package remains open
+until the independent review artifacts are completed and signed off.
+
+- `db.py` provides incremental DuckDB row iteration and database-path reuse.
+- `ann.py` defers ANN construction, streams replica evaluation, and accumulates
+  bounded summary moments.
+- `rosetta.py` routes default predictions through streaming while preserving
+  resident compatibility and raw-output restrictions.
+- `tests/test_streaming.py` covers cursor behavior, model generations,
+  resident parity, API contracts, empty input, and state lifetime.
+- `README.md` and `__main__.py` document and exercise the public contract.
+
+Validation evidence is recorded in the tracker and active ExecPlan. Final
+review links must be added before package closure.
 
 ## Follow-up Work
 

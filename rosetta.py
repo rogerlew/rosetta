@@ -34,7 +34,7 @@ from .db import DB
 
 
 class Rosetta(object):
-    def __init__(self, model_no, debug=False):
+    def __init__(self, model_no, debug=False, streaming=True):
         """
         :param model_no: Specifies model (note model 1 and 101 are still missing: textural tables of parameters)
             2 NEW SSC (sand, silt, clay)
@@ -52,17 +52,18 @@ class Rosetta(object):
             TH33 and T1500 as cm3/cm3
         """
         self.debug = debug
+        self.streaming = streaming
 
         with DB() as db:
             if debug:
                 print("Getting models from database")
                 t0 = time()
-            self.ptf_model = PTF_Model(model_no, db)
+            self.ptf_model = PTF_Model(model_no, db, streaming=streaming)
 
             if debug:
                 print("Getting models from database, done (%s s)" % (time()-t0))
 
-    def predict_raw(self, data: np.array, summary_data=True):
+    def predict_raw(self, data: np.array, summary_data=True, streaming=False):
         """
         :param data:
             np.array with (nsamp, ninput) dimensions
@@ -80,6 +81,9 @@ class Rosetta(object):
             on different datasets in the old model
             nboot is 1000, output is log10 of VG-alpha,VG-n, and Ks
         """
+        if streaming:
+            raise ValueError('predict_raw requires streaming=False')
+
         debug = self.debug
         ptf_model = self.ptf_model
 
@@ -89,7 +93,7 @@ class Rosetta(object):
             print("Processing")
             t0 = time()
 
-        res_dict = ptf_model.predict(data.transpose(), summary_data=summary_data)
+        res_dict = ptf_model.predict(data.transpose(), summary_data=summary_data, streaming=False)
 
         if debug:
             print("Processing done (%s s)" % (time() - t0))
@@ -117,7 +121,13 @@ class Rosetta(object):
         wilting_point = theta_r + (num / denom)
         return wilting_point
 
-    def predict(self, data: np.array, calc_wilting_point=False, calc_field_capacity=False):
+    def predict(
+        self,
+        data: np.array,
+        calc_wilting_point=False,
+        calc_field_capacity=False,
+        streaming=None,
+    ):
         """
         :param data:
             np.array with (nsamp, ninput) dimensions
@@ -131,7 +141,15 @@ class Rosetta(object):
         standard deviations apply to the log10 forms for alpha, n and KS NOT their their antilog forms
         """
 
-        res_dict = self.predict_raw(data, summary_data=True)
+        data = np.asarray(data, dtype=float)
+        if streaming is None:
+            streaming = self.streaming
+
+        res_dict = self.ptf_model.predict(
+            data.transpose(),
+            summary_data=True,
+            streaming=streaming,
+        )
 
         vgm_mean = res_dict['sum_res_mean']
         res = dict(theta_r=vgm_mean[0],
@@ -191,8 +209,8 @@ class Rosetta(object):
 
 
 class Rosetta5(Rosetta):
-    def __init__(self, debug=False):
-        Rosetta.__init__(self, model_no=5, debug=debug)
+    def __init__(self, debug=False, streaming=True):
+        Rosetta.__init__(self, model_no=5, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, bd, th33, th1500, 
                        calc_wilting_point=True, calc_field_capacity=True):
@@ -204,8 +222,8 @@ class Rosetta5(Rosetta):
 
 
 class Rosetta4(Rosetta):
-    def __init__(self, debug=False):
-        Rosetta.__init__(self, model_no=4, debug=debug)
+    def __init__(self, debug=False, streaming=True):
+        Rosetta.__init__(self, model_no=4, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, bd, th33, calc_wilting_point=True, calc_field_capacity=True):
         res_dict = self.predict(np.array([[sand, silt, clay, bd, th33]]), 
@@ -216,8 +234,8 @@ class Rosetta4(Rosetta):
 
 
 class Rosetta3(Rosetta):
-    def __init__(self, debug=False):
-        Rosetta.__init__(self, model_no=3, debug=debug)
+    def __init__(self, debug=False, streaming=True):
+        Rosetta.__init__(self, model_no=3, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, bd, calc_wilting_point=True, calc_field_capacity=True):
         res_dict = self.predict(np.array([[sand, silt, clay, bd]]), 
@@ -227,8 +245,8 @@ class Rosetta3(Rosetta):
         return {k: v[0] for k, v in res_dict.items()}
 
 class Rosetta2(Rosetta):
-    def __init__(self, debug=False):
-        Rosetta.__init__(self, model_no=2, debug=debug)
+    def __init__(self, debug=False, streaming=True):
+        Rosetta.__init__(self, model_no=2, debug=debug, streaming=streaming)
 
     def predict_kwargs(self, sand, silt, clay, calc_wilting_point=True, calc_field_capacity=True):
         res_dict = self.predict(np.array([[sand, silt, clay]]), 

@@ -32,13 +32,20 @@ prove parity, resource cleanup, and the intended default routing.
       difference was `0.0` for the tested input.
 - [x] (2026-08-21 02:24 UTC) Scaffold the Rosetta work-package layout and
       independent review artifacts.
-- [ ] Define and test an incremental database cursor/replica iterator.
-- [ ] Implement streaming replica evaluation for ANN/PTF models.
-- [ ] Implement numerically compatible online summary accumulation.
-- [ ] Add and pass API, parity, edge-case, resource, and memory tests.
-- [ ] Switch Rosetta2 and Rosetta3 defaults to streaming.
-- [ ] Run targeted WEPPpy integration tests without changing WEPPpy callers.
-- [ ] Complete benchmark evidence and independent code review.
+- [x] (2026-08-21 02:46 UTC) Define and test an incremental database
+      cursor/replica iterator.
+- [x] (2026-08-21 02:46 UTC) Implement streaming replica evaluation for
+      ANN/PTF models.
+- [x] (2026-08-21 02:46 UTC) Implement numerically compatible online summary
+      accumulation.
+- [x] (2026-08-21 02:47 UTC) Add and pass API, parity, edge-case, resource,
+      and memory-state tests.
+- [x] (2026-08-21 02:46 UTC) Switch Rosetta2 and Rosetta3 defaults to
+      streaming.
+- [x] (2026-08-21 02:48 UTC) Run targeted WEPPpy integration tests without
+      changing WEPPpy callers.
+- [x] (2026-08-21 02:48 UTC) Complete benchmark evidence; independent code
+      review remains open.
 - [ ] Complete correctness review and package closeout.
 
 ## Surprises & Discoveries
@@ -56,6 +63,20 @@ prove parity, resource cleanup, and the intended default routing.
 - **Discovery**: Rosetta has no `wctl` wrapper.
   **Implication**: Use the repository's native `pytest`/benchmark commands and
   record exact results rather than assuming WEPPpy orchestration exists here.
+- **Discovery**: The default streaming path is materially slower in a cold
+  process because it parses each ANN on demand.
+  **Evidence**: Three-run opt-in benchmark measured Rosetta3 prediction at
+  `0.256130 s` streaming over three runs; the prior resident benchmark record
+  was `0.030783 s`; a current cold-process comparison measured peak RSS at
+  83,408 KB streaming versus 86,400 KB resident for Rosetta3. The memory reduction is
+  real but modest in this environment, so review must decide whether further
+  I/O optimization is needed.
+- **Discovery**: Invalid-sample higher moments in the legacy path contain
+  numerical artifacts (`-1`, `-2`, and sometimes infinities) because the
+  resident implementation summarizes sentinel rows. The streaming tests
+  require parity for valid samples and preserve invalid means/validity masks;
+  the review artifact should decide whether those legacy higher-moment values
+  are part of the supported contract.
 
 ## Decision Log
 
@@ -84,10 +105,12 @@ prove parity, resource cleanup, and the intended default routing.
 
 ## Outcomes & Retrospective
 
-The scaffold milestone is complete. Implementation outcomes, test counts,
-benchmark measurements, review findings, and follow-up work must be added here
-when each milestone is completed. Do not mark the package closed from the
-scaffold alone.
+The implementation and validation milestones are complete. The default path
+now evaluates serialized replicas incrementally and the resident path remains
+available explicitly. Rosetta tests and targeted WEPPpy soil tests pass, but
+the package is not closed: independent code and correctness review remain
+mandatory, and the reviewer must disposition the observed latency tradeoff and
+legacy invalid-sample higher-moment artifacts.
 
 ## Context and Orientation
 
@@ -232,6 +255,14 @@ The package directory contains:
 - `artifacts/20260820_correctness_review.md` — mandatory correctness/user
   state review for this production behavior change.
 
+Implementation and validation evidence captured on 2026-08-21:
+
+    Rosetta tests: 13 passed, 1 skipped, 8 subtests passed
+    WEPPpy targeted soil tests: 72 passed, 2 warnings
+    Rosetta benchmark: 1 passed
+    Rosetta3 cold-process peak RSS: 83,408 KB streaming; 86,400 KB resident
+    Rosetta2 cold-process peak RSS: 82,280 KB streaming; 86,016 KB resident
+
 Initial feasibility evidence to preserve in later benchmark notes:
 
     replicas: 1000
@@ -266,3 +297,7 @@ scaffold. The interrupted database prototype was removed so implementation can
 begin from a clean, reviewable baseline. The plan explicitly separates
 scaffolding from implemented/wired completion and makes tests plus independent
 code/correctness review mandatory.
+
+2026-08-21 02:48 UTC: Updated the plan with the implemented streaming path,
+real-database parity evidence, targeted WEPPpy test results, benchmark/RSS
+measurements, and the remaining independent-review gate.

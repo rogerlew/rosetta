@@ -663,11 +663,83 @@ class PS(object):
         return "%s(%r)" % (self.__class__, self.__dict__)
 
 
+def _summary_statistics(res, nvar, nsamp):
+    def skewkurt(values, mean, std):
+        with np.errstate(divide='ignore', invalid='ignore'):
+            adev = (values-mean)/std
+            skew = np.power(adev, 3).mean(axis=0)
+            kurt = np.power(adev, 4).mean(axis=0)-3.0
+        return skew, kurt
+
+    avg = np.mean(res, axis=0)
+    std = np.zeros((nvar, nsamp), dtype=float)
+    skew = np.zeros((nvar, nsamp), dtype=float)
+    kurt = np.zeros((nvar, nsamp), dtype=float)
+    cov = np.zeros((nvar, nvar, nsamp), dtype=float)
+    for i in range(nsamp):
+        cov[:, :, i] = np.cov(res[:, :, i], rowvar=False, ddof=0)
+        std[:, i] = np.sqrt(np.diag(cov[:, :, i]))
+        s, k = skewkurt(res[:, :, i], avg[:, i], std[:, i])
+
+        skew[:, i] = s
+        kurt[:, i] = k
+
+    return avg, std, cov, skew, kurt
+
+
+class _StreamingSummary:
+    """Bounded-memory moments for replica outputs."""
+
+    def __init__(self, nout, nsamp):
+        self.count = 0
+        self.mean = np.zeros((nout, nsamp), dtype=float)
+        self.m2 = np.zeros((nout, nout, nsamp), dtype=float)
+        self.m3 = np.zeros((nout, nsamp), dtype=float)
+        self.m4 = np.zeros((nout, nsamp), dtype=float)
+
+    def update(self, values):
+        values = np.asarray(values, dtype=float)
+        old_count = self.count
+        new_count = old_count + 1
+        delta = values - self.mean
+        delta_n = delta / new_count
+        term1 = delta * delta_n * old_count
+        m2_diag = np.einsum('iis->is', self.m2)
+
+        # These are the standard one-observation online updates for central
+        # moments. They avoid retaining replica rows and are less prone to
+        # cancellation than accumulating raw powers.
+        self.m4 += (
+            term1 * np.square(delta_n) * (new_count**2 - 3 * new_count + 3)
+            + 6 * np.square(delta_n) * m2_diag
+            - 4 * delta_n * self.m3
+        )
+        self.m3 += term1 * delta_n * (new_count - 2) - 3 * delta_n * m2_diag
+        self.m2 += old_count * np.einsum('is,js->ijs', delta, delta_n, optimize=True)
+        self.mean += delta_n
+        self.count = new_count
+
+    def finalize(self):
+        if self.count == 0:
+            raise ValueError('Cannot summarize an empty replica sequence')
+
+        count = float(self.count)
+        mean = self.mean
+        cov = self.m2 / count
+        std = np.sqrt(np.einsum('iis->is', cov))
+
+        with np.errstate(divide='ignore', invalid='ignore'):
+            skew = (self.m3 / count) / np.power(std, 3)
+            kurt = (self.m4 / count) / np.power(std, 4) - 3.0
+
+        return mean, std, cov, skew, kurt
+
+
 class ANN_MODEL(object):
 
     @property
     def ann_sequence(self): 
-        return self._ann_sequence
+        return self._ann_sequence if self._ann_sequence is not None else []
 
     @ann_sequence.setter
     def ann_sequence(self, value): 
@@ -675,12 +747,11 @@ class ANN_MODEL(object):
 
     @property
     def nmodel(self): 
-        return len(self.ann_sequence)
+        return self._nmodel
 
     @property
-    # hack! ann_sequence[0] should exist
     def nout(self): 
-        return self.ann_sequence[0].nout
+        return self.PS_data_out.nvar
 
     @property
     def output_var(self): 
@@ -698,34 +769,71 @@ class ANN_MODEL(object):
     def input_var(self): 
         return self.PS_data_in.var_names
 
-    def __init__(self, model_id, db):
-
-        # print("HERE",db.conn.text_factory)
-        with closing(db.get_cursor()) as cursor:
-
-            #print(self.ann_query_clause % (model_id))
-            cursor.execute(f"SELECT A.replica_hash, A.seq, A.model_id, A.nin, A.nlayer, A.nhid1, A.nhid1_transfer, "
-                           f"A.nhid2, A.nhid2_transfer, A.nout, A.nout_transfer, A.ann_bin "
-                           f"FROM \"Ann\" AS A JOIN Ann_res AS R ON (A.replica_hash = R.replica_hash) "
-                           f"WHERE A.model_id = {model_id} AND R.model_id = A.model_id AND R.nfail = 0")
-            # this should be its own class, with PS for input and output, plus scaling
-            tmp_list = list(cursor)
-            # print(len(tmp_list))
-            # print(tmp_list[0:4])
-
-        # whoops, next line needs to be out of loop...
-        self.ann_sequence = [ANN.from_stream(io.BytesIO(ann_bin), nlayer=nlayer, transfers=[nhid1_transfer, nhid2_transfer, nout_transfer]) for (
-            hash_id, seq, model_id, nin, nlayer, nhid1, nhid1_transfer, nhid2, nhid2_transfer, nout, nout_transfer, ann_bin) in tmp_list]
-
-        assert len(self.ann_sequence) > 0, "Error cannot get the ANNs from the DB"
-
+    def __init__(self, model_id, db, streaming=False):
+        self._streaming = streaming
+        self._database_path = db.database_path
+        self._ann_sequence = None
         self.model_id = model_id
+
+        if streaming:
+            with closing(db.get_cursor()) as cursor:
+                cursor.execute(f'SELECT COUNT(*) FROM ({self._ann_query()})')
+                self._nmodel = int(cursor.fetchone()[0])
+        else:
+            self._load_resident(db)
+
+        assert self._nmodel > 0, "Error cannot get the ANNs from the DB"
 
         with closing(db.get_cursor()) as cursor:
             self.PS_data_out = PS.from_DB(cursor, model_id, 'Models_out_var')
 
         with closing(db.get_cursor()) as cursor:
             self.PS_data_in = PS.from_DB(cursor, model_id, 'Models_in_var')
+
+    def _ann_query(self):
+        return (f"SELECT A.replica_hash, A.seq, A.model_id, A.nin, A.nlayer, A.nhid1, A.nhid1_transfer, "
+                f"A.nhid2, A.nhid2_transfer, A.nout, A.nout_transfer, A.ann_bin "
+                f"FROM \"Ann\" AS A JOIN Ann_res AS R ON (A.replica_hash = R.replica_hash) "
+                f"WHERE A.model_id = {self.model_id} AND R.model_id = A.model_id AND R.nfail = 0")
+
+    @staticmethod
+    def _ann_from_row(row):
+        (
+            hash_id, seq, model_id, nin, nlayer, nhid1, nhid1_transfer,
+            nhid2, nhid2_transfer, nout, nout_transfer, ann_bin,
+        ) = row
+        return ANN.from_stream(
+            io.BytesIO(ann_bin),
+            nlayer=nlayer,
+            transfers=[nhid1_transfer, nhid2_transfer, nout_transfer],
+        )
+
+    def _load_resident(self, db=None):
+        if self._ann_sequence is not None:
+            return
+
+        if db is None:
+            from .db import DB
+
+            with DB(database_path=self._database_path) as resident_db:
+                self._load_resident(resident_db)
+            return
+
+        with closing(db.get_cursor()) as cursor:
+            cursor.execute(self._ann_query())
+            tmp_list = list(cursor)
+
+        self._ann_sequence = [self._ann_from_row(row) for row in tmp_list]
+        self._nmodel = len(self._ann_sequence)
+
+    def _iter_anns(self):
+        from .db import DB
+
+        with DB(database_path=self._database_path) as db:
+            with closing(db.get_cursor()) as cursor:
+                cursor.execute(self._ann_query())
+                for row in cursor.iter_rows():
+                    yield self._ann_from_row(row)
 
     def get_variables(self, model_id, db, table):
         sql_string = f'SELECT "model_id","var_id","var_pos" FROM "{table}" '\
@@ -735,7 +843,12 @@ class ANN_MODEL(object):
         variable_ids = [record[1] for record in list(cursor)]
         return variable_ids
 
-    def predict(self, data):
+    def predict(self, data, streaming=False):
+
+        if streaming:
+            raise ValueError('ANN_MODEL.predict raw output requires streaming=False')
+
+        self._load_resident()
 
         # print('data_in_un',data[:,:10])
         nvar, nsamp = np.shape(data)
@@ -769,6 +882,59 @@ class ANN_MODEL(object):
             raise Exception("ERROR nsamp_valid > nsamp (should be impossible")
 
         return res_fin, self.PS_data_out.var_names, data_bool
+
+    def predict_summary(self, data, streaming=True):
+        if not streaming:
+            res, var_names, data_bool = self.predict(data, streaming=False)
+            stats = _summary_statistics(res, self.nout, np.shape(data)[1])
+            return (*stats, var_names, data_bool)
+
+        nvar, nsamp = np.shape(data)
+        data_bool = self.PS_data_in.check_data(data)
+        nsamp_valid = int(np.sum(data_bool))
+        data_valid = np.compress(data_bool, data, axis=1)
+
+        if nsamp_valid:
+            data_in_mm = self.PS_data_in.fwd_mapminmax(data_valid)
+            accumulator = _StreamingSummary(self.nout, nsamp_valid)
+            for ann in self._iter_anns():
+                res = ann.predict(data_in_mm)
+                unscaled = self.PS_data_out.unscale(res[np.newaxis, ...])[0]
+                accumulator.update(unscaled)
+            valid_stats = accumulator.finalize()
+        else:
+            valid_stats = (
+                np.empty((self.nout, 0), dtype=float),
+                np.empty((self.nout, 0), dtype=float),
+                np.empty((self.nout, self.nout, 0), dtype=float),
+                np.empty((self.nout, 0), dtype=float),
+                np.empty((self.nout, 0), dtype=float),
+            )
+
+        mean = np.zeros((self.nout, nsamp), dtype=float)
+        std = np.zeros((self.nout, nsamp), dtype=float)
+        cov = np.zeros((self.nout, self.nout, nsamp), dtype=float)
+        skew = np.zeros((self.nout, nsamp), dtype=float)
+        kurt = np.zeros((self.nout, nsamp), dtype=float)
+        if nsamp_valid:
+            valid_indices = np.flatnonzero(data_bool)
+            mean[:, valid_indices] = valid_stats[0]
+            std[:, valid_indices] = valid_stats[1]
+            cov[:, :, valid_indices] = valid_stats[2]
+            skew[:, valid_indices] = valid_stats[3]
+            kurt[:, valid_indices] = valid_stats[4]
+
+        invalid_indices = np.flatnonzero(~data_bool)
+        if invalid_indices.size:
+            invalid_res = np.full((self.nmodel, self.nout, 1), -9.9, dtype=float)
+            invalid_stats = _summary_statistics(invalid_res, self.nout, 1)
+            mean[:, invalid_indices] = invalid_stats[0]
+            std[:, invalid_indices] = invalid_stats[1]
+            cov[:, :, invalid_indices] = invalid_stats[2]
+            skew[:, invalid_indices] = invalid_stats[3]
+            kurt[:, invalid_indices] = invalid_stats[4]
+
+        return mean, std, cov, skew, kurt, self.PS_data_out.var_names, data_bool
 
 
 class PTF_Model(object):
@@ -812,10 +978,11 @@ class PTF_Model(object):
     def input_var(self): 
         return self.ann_models[0].PS_data_in.var_names  # the [0] is a hack
 
-    def __init__(self, model_no, db):
+    def __init__(self, model_no, db, streaming=False):
         sql_string = f'SELECT "model_no","model_name","model_id","model_seq" FROM "Models_names" '\
                      f'WHERE "model_no" = {model_no} ORDER BY "model_seq";'
         self.model_no = model_no
+        self.streaming = streaming
         with closing(db.get_cursor()) as cursor:
             cursor.execute(sql_string)
 
@@ -831,37 +998,20 @@ class PTF_Model(object):
             for i in range(self.nmodel):
                 self.model_id.append(res[i][2])
                 self.model_seq.append(res[i][3])
-                self.ann_models.append(ANN_MODEL(self.model_id[i], db))
+                self.ann_models.append(ANN_MODEL(self.model_id[i], db, streaming=streaming))
 
     def sum_stat(self, res, nvar, nsamp):
-        def skewkurt(res, mean, std):
+        return _summary_statistics(res, nvar, nsamp)
 
-            adev = (res-mean)/std
-            s = np.power(adev, 3).mean(axis=0)
-            k = np.power(adev, 4).mean(axis=0)-3.0
-            return s, k
-
-        avg = np.mean(res, axis=0)
-        std = np.zeros((nvar, nsamp), dtype=float)
-        skew = np.zeros((nvar, nsamp), dtype=float)
-        kurt = np.zeros((nvar, nsamp), dtype=float)
-        # print(np.shape(res))
-        cov = np.zeros((nvar, nvar, nsamp), dtype=float)
-        for i in range(nsamp):
-            # print(np.shape(res[:,:,i]))
-            cov[:, :, i] = np.cov(res[:, :, i], rowvar=False, ddof=0)
-            std[:, i] = np.sqrt(np.diag(cov[:, :, i]))
-            s, k = skewkurt(res[:, :, i], avg[:, i], std[:, i])
-
-            skew[:, i] = s
-            kurt[:, i] = k
-
-        return avg, std, cov, skew, kurt
-
-    def predict(self, data_in, summary_data=True):
+    def predict(self, data_in, summary_data=True, streaming=None):
 
         # make sure data is a numpy thing
         data = np.array(data_in, dtype=float)
+
+        if streaming is None:
+            streaming = self.streaming
+        if streaming and not summary_data:
+            raise ValueError('Raw replica output requires streaming=False')
 
         # clumsy code....
         varout = []
@@ -876,10 +1026,17 @@ class PTF_Model(object):
         for i in range(self.nmodel):  # nmodel refers to the possibility of HYBRID models
             # TODO: for oldrosetta unsat_k model we need to put output in data
             #print("model_no %s, model_id %s" %(self.model_no,self.ann_models[i].model_id))
-            # res (3D), varnames (1D), bool of valid data (1D?)
-            r, v, b = self.ann_models[i].predict(data)
-            # print(np.shape(r))
-            res.append(r)
+            if streaming:
+                mean, std, cov, skew, kurt, v, b = self.ann_models[i].predict_summary(
+                    data,
+                    streaming=True,
+                )
+                res.append((mean, std, cov, skew, kurt))
+            else:
+                # res (3D), varnames (1D), bool of valid data (1D?)
+                r, v, b = self.ann_models[i].predict(data, streaming=False)
+                # print(np.shape(r))
+                res.append(r)
             varout.append(v)
             data_bool.append(b)
             # TODO: we can pull this out of underlying classes
@@ -900,7 +1057,10 @@ class PTF_Model(object):
             for i in range(self.nmodel):  # nmodel refers to the possibility of HYBRID models
                 var_names.extend(varout[i])  # could indicate log units
                 nvar = len(varout[i])
-                mean, std, cov, skew, kurt = self.sum_stat(res[i], nvar, nsamp)
+                if streaming:
+                    mean, std, cov, skew, kurt = res[i]
+                else:
+                    mean, std, cov, skew, kurt = self.sum_stat(res[i], nvar, nsamp)
 
                 sum_res_mean[offset:offset+nvar, :] = mean
                 sum_res_std[offset:offset+nvar, :] = std

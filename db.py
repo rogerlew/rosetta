@@ -75,12 +75,31 @@ class DuckCursor:
     def __iter__(self):
         return iter(self._ensure_rows())
 
+    def iter_rows(self):
+        """Yield converted query rows without materializing the result set."""
+        if self._rows is not None:
+            yield from self._rows
+            return
+
+        if self._relation is None:
+            return
+
+        while True:
+            row = self._relation.fetchone()
+            if row is None:
+                break
+            yield _convert_row(row)
+
     def close(self):
         self._relation = None
         self._rows = None
 
 
 class DB(object):
+
+    @property
+    def database_path(self):
+        return self._database_path
 
     @property
     def conn(self):
@@ -98,6 +117,7 @@ class DB(object):
         if not db_path.exists():
             raise Exception(f"Cannot find the DuckDB database '{db_path}'")
 
+        self._database_path = db_path
         self._conn = duckdb.connect(str(db_path), read_only=readonly)
         self.duckdb = True
 

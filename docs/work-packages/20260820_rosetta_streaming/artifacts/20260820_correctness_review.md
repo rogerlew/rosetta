@@ -17,6 +17,17 @@ the work package is closed.
 - **Related QA/security artifacts**: `20260820_code_review.md`; security triage
   is `none`
 
+## Evidence Supplied to Reviewer
+
+- Real-database parity covers models 2, 3, 102, 103, 104, and 105.
+- Valid multi-sample summaries match resident output within `rtol=1e-6` and
+  `atol=1e-7`; invalid means and validity masks are preserved.
+- `predict_raw(streaming=True)` is rejected explicitly, while
+  `predict_raw(streaming=False)` returns resident raw output.
+- Targeted WEPPpy soil tests pass without WEPPpy source-call changes.
+
+These are evidence for review, not an independent correctness verdict.
+
 ## User Outcome
 
 - **User goal**: Run normal Rosetta soil-property prediction in WEPPcloud
@@ -76,7 +87,7 @@ the work package is closed.
 
 ## Verdict
 
-- **Gate status**: `not started`
+- **Gate status**: `hold — independent reviewer required`
 - **Unresolved findings**: High TBD; Medium TBD; Low TBD
 - **Release recommendation**: `hold`
 - **Reviewer sign-off**: TBD

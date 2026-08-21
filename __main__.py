@@ -25,7 +25,7 @@ print(data_in)
 _rosetta = rosetta.Rosetta(args.model_n)
 
 if args.raw:
-    res_dict = rosetta.predict_raw(data_in)
+    res_dict = _rosetta.predict_raw(data_in, streaming=False)
     print(res_dict)
 
 else:
