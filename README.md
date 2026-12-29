@@ -119,6 +119,13 @@ python -m rosetta --help
 python -m rosetta 3 -i rosetta/tests/input/test_input_H3w.txt -o predictions.csv
 ```
 
+## Citation and source releases
+
+Use [CITATION.cff](CITATION.cff) for software attribution and model references.
+Cite the [version DOI](release/DOIS.md) for an archived release. For versions
+without a verified DOI, give the exact tag and commit. See the
+[release guide](release/README.md) for source archives and offline builds.
+
 ## Development and provenance
 
 [AGENTS.md](AGENTS.md) covers local builds, regression tests, model extraction
@@ -128,7 +135,7 @@ the DuckDB reference database.
 
 The [Rosetta project](https://cals.arizona.edu/research/rosetta/) is based on
 the pedotransfer functions of Schaap et al. (2001) and the weighted recalibration
-of Zhang and Schaap (2016). Field capacity and wilting point follow Twarakavi
+of Zhang and Schaap (2017). Field capacity and wilting point follow Twarakavi
 et al. (2009). Roger Lew adapted Rosetta version 3-alpha for Python 3 in 2021
 and later migrated the reference database to DuckDB with OpenAI Codex.
 See the [license](license.txt) for the GPL-2.0-or-later terms.

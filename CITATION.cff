@@ -1,0 +1,58 @@
+cff-version: 1.2.0
+message: "Cite this implementation and the Rosetta model papers. Identify the version DOI or exact Git commit used."
+title: "rosetta-ptf: Rosetta3 soil hydraulic properties in Rust and Python"
+type: software
+version: "0.1.0"
+date-released: 2026-12-29
+authors:
+  - family-names: Lew
+    given-names: Roger
+    affiliation: University of Idaho
+repository-code: "https://github.com/rogerlew/rosetta"
+license: GPL-2.0-or-later
+abstract: >-
+  rosetta-ptf implements Rosetta3 models H2 through H5 in Rust with Python
+  bindings. Each model uses 1,000 trained networks to estimate soil water
+  retention parameters and saturated hydraulic conductivity. The library
+  also computes field capacity, wilting point and ensemble statistics.
+keywords:
+  - soil hydraulic properties
+  - pedotransfer functions
+  - Rosetta3
+  - hydrology
+references:
+  - type: software
+    title: "Rosetta version 3-alpha (Python reference implementation)"
+    authors:
+      - family-names: Schaap
+        given-names: Marcel G.
+      - family-names: Lew
+        given-names: Roger
+    repository-code: "https://github.com/rogerlew/rosetta"
+    commit: 1c22335ee0e4055f45adb3e597e5bf49cd9a2c88
+  - type: article
+    title: "ROSETTA: a computer program for estimating soil hydraulic parameters with hierarchical pedotransfer functions"
+    authors:
+      - {family-names: Schaap, given-names: Marcel G.}
+      - {family-names: Leij, given-names: Feike J.}
+      - {family-names: van Genuchten, given-names: Martinus Th.}
+    journal: Journal of Hydrology
+    year: 2001
+    doi: 10.1016/S0022-1694(01)00466-8
+  - type: article
+    title: "Weighted recalibration of the Rosetta pedotransfer model with improved estimates of hydraulic parameter distributions and summary statistics (Rosetta3)"
+    authors:
+      - {family-names: Zhang, given-names: Yonggen}
+      - {family-names: Schaap, given-names: Marcel G.}
+    journal: Journal of Hydrology
+    year: 2017
+    doi: 10.1016/j.jhydrol.2017.01.004
+  - type: article
+    title: "An objective analysis of the dynamic nature of field capacity"
+    authors:
+      - {family-names: Twarakavi, given-names: Navin K. C.}
+      - {family-names: Sakai, given-names: Masaru}
+      - {family-names: Šimůnek, given-names: Jirka}
+    journal: Water Resources Research
+    year: 2009
+    doi: 10.1029/2009WR007944

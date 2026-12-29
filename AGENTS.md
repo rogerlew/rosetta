@@ -95,7 +95,15 @@ build. Record the platform, versions and batch sizes with the timings.
 is a separate manual step. Only perform publication steps for a requested
 release. A documentation change alone needs no version bump or release.
 
+Follow [the GitHub and Zenodo runbook](release/README.md) alongside these steps.
+Publishing a GitHub Release triggers Zenodo. Keep publication separate from
+the read-only source build. Manual runs are rehearsals. Use only the approved
+tag run's `corresponding-source` artifact. Keep it outside the PyPI `dist-*`
+pattern. Review the public archive and DOI before updating `release/DOIS.md`
+and the corresponding record. Never invent a DOI or reuse a previous one.
+
 1. Set the same version in `rust/Cargo.toml` and `rust/bindings/Cargo.toml`.
+   Update `CITATION.cff` and commit versioned notes under `release/`.
    Maturin reads the Python version from the bindings manifest. Run
    `(cd rust && cargo check --workspace)` to refresh `rust/Cargo.lock`.
    Review the lockfile diff and commit the release changes together.

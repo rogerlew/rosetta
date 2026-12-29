@@ -139,6 +139,6 @@ row-major output weights and output biases. Cargo embeds the files with
 
 Based on the [Rosetta version 3-alpha implementation](https://github.com/rogerlew/rosetta)
 by Marcel G. Schaap and Roger Lew and the pedotransfer models of Schaap et al.
-(2001) and Zhang and Schaap (2016). The trained parameters come from the same
+(2001) and Zhang and Schaap (2017). The trained parameters come from the same
 repository's `db/rosetta.duckdb`. Distributed under GPL-2.0-or-later. See
 `LICENSE` for the original notices and terms.
