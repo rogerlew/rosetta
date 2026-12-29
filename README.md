@@ -20,6 +20,9 @@ on crates.io and PyPI. Both Rust and Python use `rosetta_ptf` in code.
 Both packages embed the trained H2–H5 ensembles. The Python implementation
 described below remains the reference and supports the older 102–105 models.
 
+Install the [PyPI package](https://pypi.org/project/rosetta-ptf/) with
+`python -m pip install rosetta-ptf`, then use `from rosetta_ptf import Rosetta3`.
+
 ## Storage Backend
 
 Rosetta now ships with a DuckDB-backed metadata store (`db/rosetta.duckdb`) replacing the legacy SQLite database. The

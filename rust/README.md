@@ -46,9 +46,14 @@ predictions in ascending replica sequence.
 
 ## Python
 
-From the repository root, install with `python -m pip install ./rust` using
-Python 3.10+ and a Rust toolchain (1.88+). The installed wheel requires NumPy.
-The extension releases the GIL during inference.
+Install on Python 3.10 or later with NumPy as the only runtime dependency.
+
+```sh
+python -m pip install rosetta-ptf
+```
+
+For a source build from the repository root, use `python -m pip install ./rust`
+with Rust 1.88 or later. The extension releases the GIL during inference.
 
 ```python
 from rosetta_ptf import Rosetta, Rosetta3

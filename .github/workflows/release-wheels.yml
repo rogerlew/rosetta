@@ -1,0 +1,118 @@
+name: Release Wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Check versions and build source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check release version
+        working-directory: rust
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          def version(path):
+              return tomllib.loads(Path(path).read_text())["package"]["version"]
+
+          release = version("Cargo.toml")
+          if version("bindings/Cargo.toml") != release:
+              raise SystemExit("Rust and Python package versions must agree")
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != f"v{release}":
+              raise SystemExit(f"Expected tag v{release}")
+          PY
+      - name: Run Rust tests and check source archive
+        working-directory: rust
+        run: |
+          cargo test --locked --workspace
+          python -m pip install "maturin>=1.12,<2" twine
+          maturin sdist --out dist
+          python -m twine check --strict dist/*
+          python -m pip install dist/*.tar.gz
+          python -I -c 'from rosetta_ptf import Rosetta3; print(Rosetta3().predict_kwargs(45, 35, 20, 1.45))'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-source
+          path: rust/dist/*.tar.gz
+          if-no-files-found: error
+
+  wheel:
+    name: Build and test ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            manylinux: "2_28"
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            manylinux: "2_28"
+          - os: macos-latest
+            target: universal2-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # PyO3's abi3-py310 feature provides one wheel per target for CPython 3.10+.
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: rust
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+      - name: Compare the installed wheel with the reference ensembles
+        shell: bash
+        env:
+          ROSETTA_FULL: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m pip install rust/dist/*.whl duckdb pytest twine
+          python -m twine check --strict rust/dist/*.whl
+          python -m pytest -q rust/tests/compare.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: rust/dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: [source, wheel]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/rosetta-ptf/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
