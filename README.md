@@ -15,10 +15,10 @@ For more information regrading Rosetta see https://cals.arizona.edu/research/ros
 
 ## Rust and PyO3
 
-The [Rust implementation](rust/README.md) provides the `rosetta-soil` crate and
-the `rosetta-rs` Python distribution (import `rosetta_rs`). Both embed the
-trained H2–H5 ensembles. The Python implementation described below remains the
-reference and supports the older 102–105 models.
+The [Rust implementation](rust/README.md) uses the package name `rosetta-ptf`
+on crates.io and PyPI. Both Rust and Python use `rosetta_ptf` in code.
+Both packages embed the trained H2–H5 ensembles. The Python implementation
+described below remains the reference and supports the older 102–105 models.
 
 ## Storage Backend
 

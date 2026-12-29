@@ -3,7 +3,7 @@ requires = ["maturin>=1.12,<2"]
 build-backend = "maturin"
 
 [project]
-name = "rosetta-rs"
+name = "rosetta-ptf"
 dynamic = ["version"]
 description = "Rosetta3 H2–H5 soil hydraulic properties computed in Rust"
 readme = "README.md"
@@ -18,4 +18,4 @@ Repository = "https://github.com/rogerlew/rosetta"
 [tool.maturin]
 manifest-path = "bindings/Cargo.toml"
 python-source = "python"
-module-name = "rosetta_rs._native"
+module-name = "rosetta_ptf._native"

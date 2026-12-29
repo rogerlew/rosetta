@@ -1,6 +1,6 @@
 # Rosetta3 soil hydraulic properties
 
-The `rosetta-soil` Rust crate and the `rosetta-rs` Python package evaluate
+The `rosetta-ptf` Rust crate and Python package evaluate
 the same four ensembles. Each estimate uses 1,000 trained networks in double
 precision. The compiled library contains the weights and scaling coefficients.
 Inference requires no database, model directory or network access.
@@ -26,7 +26,7 @@ For a local checkout, run `cargo add --path /path/to/rosetta/rust` in the
 consuming project. The default Cargo package only builds the Rust library.
 
 ```rust
-use rosetta_soil::{InputError, Model};
+use rosetta_ptf::{InputError, Model};
 
 fn main() -> Result<(), InputError> {
     let sample = [45.0, 35.0, 20.0, 1.45];
@@ -51,7 +51,7 @@ Python 3.10+ and a Rust toolchain (1.88+). The installed wheel requires NumPy.
 The extension releases the GIL during inference.
 
 ```python
-from rosetta_rs import Rosetta, Rosetta3
+from rosetta_ptf import Rosetta, Rosetta3
 
 soil = Rosetta3().predict_kwargs(sand=45, silt=35, clay=20, bd=1.45)
 print(soil["ks"], soil["fc"], soil["wp"])
@@ -101,7 +101,7 @@ cargo test --manifest-path rust/Cargo.toml
 python -m pip install --force-reinstall --no-deps rust/target/wheels/*.whl
 ROSETTA_FULL=1 python -m pytest -qs rust/tests/compare.py tests
 python rust/tools/benchmark.py
-(cd rust && cargo publish --dry-run -p rosetta-soil)
+(cd rust && cargo publish --dry-run -p rosetta-ptf)
 ```
 
 The full comparison exercises all 2,134 calibration rows for each model.

@@ -4,7 +4,7 @@ use numpy::{
     ndarray::{Array2, Array3},
 };
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
-use rosetta_soil::{Model, Prediction, REPLICAS, Summary};
+use rosetta_ptf::{Model, Prediction, REPLICAS, Summary};
 use std::sync::LazyLock;
 
 // Python historically computes even invalid rows' moments from a constant

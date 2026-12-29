@@ -1,4 +1,4 @@
-use rosetta_soil::{InputError, Model, Prediction, REPLICAS};
+use rosetta_ptf::{InputError, Model, Prediction, REPLICAS};
 
 const SOIL: [f64; 6] = [45.0, 35.0, 20.0, 1.45, 0.26, 0.13];
 

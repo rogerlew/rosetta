@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 import pytest
-import rosetta_rs
+import rosetta_ptf
 
 ROOT = Path(__file__).resolve().parents[2]
 # Load this checkout even when cloned into a directory with a different name.
@@ -71,10 +71,10 @@ def test_parity(number):
         [60, 30, 10, 1.3, -0.1, 0.1],
         [60, 30, 10, 1.3, 0.2, 1.01],
     ])[:, :number + 1]
-    model = rosetta_rs.Rosetta(number)
+    model = rosetta_ptf.Rosetta(number)
     baseline = reference.Rosetta(number)
     compare_batch(model, baseline, rows[::-1])
-    single = getattr(rosetta_rs, f"Rosetta{number}")()
+    single = getattr(rosetta_ptf, f"Rosetta{number}")()
     kwargs = dict(zip(["sand", "silt", "clay", "bd", "th33", "th1500"], rows[0]))
     expected = baseline.predict(rows[:1], True, True)
     compare(single.predict_kwargs(**kwargs), {k: v[0] for k, v in expected.items()})
@@ -83,13 +83,13 @@ def test_parity(number):
 
 
 def test_empty_and_malformed():
-    model = rosetta_rs.Rosetta3()
+    model = rosetta_ptf.Rosetta3()
     empty = np.empty((0, 4))
     assert model.predict(empty)["ks"].shape == (0,)
     assert model.predict_raw(empty)["sum_res_cov"].shape == (5, 5, 0)
     assert model.predict_raw(empty, False)["res"][0].shape == (1000, 5, 0)
     with pytest.raises(ValueError):
-        rosetta_rs.Rosetta(103)
+        rosetta_ptf.Rosetta(103)
     with pytest.raises(ValueError):
         model.predict([[45, 35, 20]])
     with pytest.raises((TypeError, ValueError)):
@@ -100,7 +100,7 @@ def test_empty_and_malformed():
 @pytest.mark.parametrize("number", range(2, 6))
 def test_calibration_data(number):
     baseline = reference.Rosetta(number)
-    model = rosetta_rs.Rosetta(number)
+    model = rosetta_ptf.Rosetta(number)
     rows = baseline._get_rosetta_cal_data(
         ["sand", "silt", "clay", "bd", "th33", "th1500"][:number + 1]
     ).T

@@ -242,19 +242,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "rosetta-rs"
+name = "rosetta-ptf"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
+name = "rosetta-ptf-python"
 version = "0.1.0"
 dependencies = [
  "numpy",
  "pyo3",
- "rosetta-soil",
-]
-
-[[package]]
-name = "rosetta-soil"
-version = "0.1.0"
-dependencies = [
- "rayon",
+ "rosetta-ptf",
 ]
 
 [[package]]

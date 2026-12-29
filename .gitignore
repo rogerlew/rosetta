@@ -6,5 +6,5 @@ duckdb_src
 
 /.venv/
 /rust/target/
-/rust/python/rosetta_rs/*.so
-/rust/python/rosetta_rs/*.pyd
+/rust/python/rosetta_ptf/*.so
+/rust/python/rosetta_ptf/*.pyd

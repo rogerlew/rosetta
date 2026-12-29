@@ -4,7 +4,7 @@ from statistics import median
 from timeit import repeat
 
 import numpy as np
-from rosetta_rs import Rosetta3
+from rosetta_ptf import Rosetta3
 
 model = Rosetta3()
 soils = np.array([[45, 35, 20, 1.45], [90, 5, 5, 1.60], [15, 15, 70, 1.05]])

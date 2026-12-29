@@ -1,10 +1,10 @@
 //! Rosetta3 pedotransfer functions with all four trained ensembles embedded.
 //!
 //! ```
-//! use rosetta_soil::Model;
+//! use rosetta_ptf::Model;
 //! let soil = Model::H3.predict(&[45., 35., 20., 1.45])?;
 //! assert!((soil.ks - 14.97508930454535).abs() < 1e-10);
-//! # Ok::<(), rosetta_soil::InputError>(())
+//! # Ok::<(), rosetta_ptf::InputError>(())
 //! ```
 #![forbid(unsafe_code)]
 mod network;

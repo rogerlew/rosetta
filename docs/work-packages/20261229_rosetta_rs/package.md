@@ -1,9 +1,9 @@
 # Native Rosetta3 inference
 
 The `rosetta-rs` branch adds the [Rust library and Python extension](../../../rust/README.md).
-The Rust package is called `rosetta-soil` because crates.io already has an
-unrelated `rosetta-rs` package. The Python distribution uses `rosetta-rs` and
-the import name `rosetta_rs` so it can coexist with the reference package.
+The public Rust crate and Python distribution share the name `rosetta-ptf`.
+Both use `rosetta_ptf` in code. The private Cargo package `rosetta-ptf-python`
+builds the PyO3 extension.
 
 The scope covers H2–H5 inference and statistical summaries. The reference
 Python code and database remain unchanged. Training, legacy models 102–105,

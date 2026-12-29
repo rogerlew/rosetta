@@ -1,9 +1,9 @@
 [package]
-name = "rosetta-rs"
+name = "rosetta-ptf-python"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-2.0-or-later"
-description = "Python bindings for the rosetta-soil pedotransfer functions"
+description = "Python bindings for the rosetta-ptf pedotransfer functions"
 repository = "https://github.com/rogerlew/rosetta"
 publish = false
 
@@ -12,6 +12,6 @@ name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-rosetta-soil = { path = ".." }
+rosetta-ptf = { path = ".." }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"

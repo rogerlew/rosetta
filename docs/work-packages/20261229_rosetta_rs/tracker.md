@@ -45,7 +45,7 @@ git diff --exit-code -- rust/models
     RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
     maturin build --release --sdist --interpreter python
     uvx twine check --strict target/wheels/*
-    cargo publish --dry-run -p rosetta-soil
+    cargo publish --dry-run -p rosetta-ptf
 )
 uv pip install --reinstall --no-deps rust/target/wheels/*.whl
 ROSETTA_FULL=1 ROSETTA_RUN_BENCHMARKS=1 ROSETTA_BENCH_ITERS=3 python -m pytest -qs rust/tests/compare.py tests

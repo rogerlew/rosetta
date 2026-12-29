@@ -4,7 +4,7 @@ default-members = ["."]
 resolver = "3"
 
 [package]
-name = "rosetta-soil"
+name = "rosetta-ptf"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
