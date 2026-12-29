@@ -2,7 +2,7 @@ name: Release Wheels
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "archive-v0.1.0"]
   workflow_dispatch:
 
 permissions:
@@ -33,8 +33,10 @@ jobs:
           release = version("Cargo.toml")
           if version("bindings/Cargo.toml") != release:
               raise SystemExit("Rust and Python package versions must agree")
-          if os.environ["GITHUB_REF_TYPE"] == "tag" and os.environ["GITHUB_REF_NAME"] != f"v{release}":
-              raise SystemExit(f"Expected tag v{release}")
+          tag = os.environ["GITHUB_REF_NAME"]
+          if os.environ["GITHUB_REF_TYPE"] == "tag" and tag != f"v{release}":
+              if (tag, release) != ("archive-v0.1.0", "0.1.0"):
+                  raise SystemExit(f"Expected tag v{release}")
           PY
       - name: Run Rust tests and check source archive
         working-directory: rust

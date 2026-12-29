@@ -22,6 +22,12 @@ class ReleaseTests(unittest.TestCase):
         version = source.metadata(source.ROOT)
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
+    def test_first_archive_is_a_single_exception(self):
+        self.assertEqual(source.source_tag("0.1.0"), "archive-v0.1.0")
+        self.assertEqual(source.source_tag("0.1.1"), "v0.1.1")
+        with self.assertRaises(ValueError):
+            record.check_identity(dict(release(), source_tag="archive-v1.2.3"))
+
     def test_version_index(self):
         info = release()
         self.assertIn("records/v1.2.3.json", record.render_index([info]))

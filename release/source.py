@@ -69,6 +69,11 @@ def export(commit, target):
         path.chmod(mode)
 
 
+def source_tag(version):
+    # The original v0.1.0 tag predates the Zenodo webhook and citation file.
+    return "archive-v0.1.0" if version == "0.1.0" else f"v{version}"
+
+
 def metadata(root):
     rust = root / "rust"
     package = tomllib.loads((rust / "Cargo.toml").read_text())["package"]
@@ -134,7 +139,7 @@ def build(commit, tag, output):
         export(commit, source)
         version = metadata(source)
         if tag:
-            require(tag == f"v{version}", "Tag and package versions disagree")
+            require(tag == source_tag(version), "Tag and package versions disagree")
             require(run("git", "rev-parse", f"refs/tags/{tag}^{{commit}}") == commit,
                     "Tag and tested commit disagree")
         stem = f"rosetta-ptf-{version}" + ("" if tag else "-REHEARSAL")

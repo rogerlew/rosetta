@@ -13,9 +13,11 @@ version DOI used in a reproducible citation.
 | Publish the GitHub Release | The Zenodo integration receives the release event and archives the tagged snapshot. |
 | Verify the public downloads and DOI | Commit the version record and update the DOI index. |
 
-The initial `v0.1.0` tag predates this process. Keep it intact. Begin archiving
-with the next approved version that includes citation metadata. Neither a
-tag push nor a draft GitHub Release is evidence of a DOI.
+The original `v0.1.0` tag predates this process. The one-time
+[`archive-v0.1.0` tag](archive-v0.1.0.md) adds citation metadata and runs
+the build checks without republishing either package. Keep both tags intact.
+Use the ordinary `vX.Y.Z` tag for subsequent releases. Neither a tag push
+nor a draft GitHub Release is evidence of a DOI.
 
 ## Prepare and rehearse
 

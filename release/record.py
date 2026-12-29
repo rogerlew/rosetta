@@ -12,7 +12,7 @@ import zipfile
 
 import yaml
 
-from source import LICENSE, REPO, ROOT, URL, digest, matches, require, run, save, tracked
+from source import LICENSE, REPO, ROOT, URL, digest, matches, require, run, save, source_tag, tracked
 
 HERE = ROOT / "release"
 INDEX = HERE / "DOIS.md"
@@ -51,7 +51,7 @@ def check_identity(info):
     version = info["version"]
     tag = info["source_tag"]
     require(info["rehearsal"] is False and re.fullmatch(r"\d+\.\d+\.\d+", version)
-            and tag == f"v{version}", "Expected an official version tag, not a rehearsal")
+            and tag == source_tag(version), "Expected an official version tag, not a rehearsal")
     require(info["archive"] == f"rosetta-ptf-{version}-source.tar.gz", "Unexpected source name")
     require(re.fullmatch("[a-f0-9]{40}", info["source_commit"])
             and re.fullmatch("[a-f0-9]{64}", info["source_sha256"]), "Invalid source identity")
@@ -139,7 +139,8 @@ def render_index(records):
     lines = ["# Rosetta source releases and DOIs", "",
              "Cite the version DOI for the software you ran. The concept DOI covers all versions.", "",
              "The original [v0.1.0](https://github.com/rogerlew/rosetta/tree/v0.1.0) tag predates",
-             "Zenodo integration. Identify that version by its tag and commit.", ""]
+             "Zenodo integration. The separate `archive-v0.1.0` tag adds citation metadata,",
+             "documentation and release tooling to the same implementation and model files.", ""]
     if not records:
         return "\n".join(lines + ["No archived releases have been verified yet.", ""])
     concept = records[0]["concept_doi"]
