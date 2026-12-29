@@ -32,34 +32,47 @@ and warms the process before measuring seven runs.
 
 ## H3 benchmark
 
-On 2026-12-29 we compared the published macOS wheel with both Python
-reference modes in one process. The earlier timings above used a local
-build. This comparison used an Apple M4, macOS 27.0.1, CPython 3.13.11,
-NumPy 2.6.0 with Accelerate, DuckDB 2.0.1 and rosetta-ptf 0.1.0 from PyPI.
-The reference code at `e3c75e8` matches the original `v0.1.0` tag.
+On 2026-12-29 we benchmarked rosetta-ptf 0.1.0 on an Apple M4 running
+macOS 27.0.1. The standalone Rust executable and the macOS wheel from
+PyPI both used Rust 1.100.1 in release mode. The Rust sources, models,
+lockfile and reference code match the original `v0.1.0` tag. The wheel
+and both Python reference modes ran in one process with CPython 3.13.11,
+NumPy 2.6.0 with Accelerate and DuckDB 2.0.1.
 
-| Rows | Wheel (ms) | Streaming (ms) | Resident (ms) | Speedup vs. streaming | Speedup vs. resident |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0.037 | 37.247 | 3.843 | 1,003× | 103× |
-| 100 | 0.842 | 47.861 | 19.745 | 56.8× | 23.5× |
-| 10,000 | 72.282 | 628.794 | 1,537.599 | 8.70× | 21.3× |
+| Rows | Pure Rust (ms) | Wheel (ms) | Streaming (ms) | Resident (ms) | Wheel vs. streaming | Wheel vs. resident |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.037 | 0.037 | 37.247 | 3.843 | 1,003× | 103× |
+| 100 | 0.916 | 0.842 | 47.861 | 19.745 | 56.8× | 23.5× |
+| 10,000 | 73.699 | 72.282 | 628.794 | 1,537.599 | 8.70× | 21.3× |
 
-Each implementation ran `Rosetta3.predict` on the same NumPy arrays with
-field capacity and wilting point enabled. The batches cycle through three
-synthetic soil profiles. Before timing, the [benchmark](../../../rust/tools/benchmark.py)
-ran one warm-up call per implementation and size and checked all seven
-outputs at relative tolerance 1e-10 and absolute tolerance 1e-11.
+The [Rust benchmark](../../../rust/examples/benchmark.rs) calls
+`Model::H3.predict_batch` directly. The [Python benchmark](../../../rust/tools/benchmark.py)
+calls `Rosetta3.predict` with field capacity and wilting point enabled.
+Both cycle through the same three synthetic soil profiles and run one
+warm-up call per batch size. We also compared the crates.io package with
+the PyPI wheel separately. All seven outputs matched exactly for every
+row. Both reference modes agreed with the wheel at relative tolerance
+1e-10 and absolute tolerance 1e-11.
 
 Times exclude model construction and input preparation. Each entry is the
 median time per call across seven trials. Each reference trial timed one call.
-Wheel trials timed 100 calls for a single row, 10 calls for a 100-row batch
-and one call for a 10,000-row batch. Speedups use unrounded times.
+Rust and wheel trials timed 100 calls for a single row, 10 calls for a
+100-row batch and one call for a 10,000-row batch. Speedups use unrounded
+times. A second native run took 70.3 ms for 10,000 rows, so the small gap
+between the native and wheel timings falls within the observed variation.
+An earlier native run with Rust 1.95.0 took 92 ms for the same batch.
 
 Streaming loads networks on each call. Resident mode keeps them in memory
 and materializes replica outputs for the full batch.
 
-To reproduce the comparison from the repository root in a fresh Python
-3.13 environment, run the following commands.
+Run the standalone benchmark from the repository root with Rust 1.100.1
+installed through rustup. It needs no Python environment or database.
+
+```sh
+cargo +1.100.1 run --manifest-path rust/Cargo.toml --release --locked --example benchmark
+```
+
+For the Python comparison, use a fresh Python 3.13 environment.
 
 ```sh
 git lfs pull --include="db/rosetta.duckdb"

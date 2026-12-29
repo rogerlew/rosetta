@@ -10,15 +10,16 @@ database.
 
 ## H3 benchmark for Rust and Python
 
-The Rust-backed Python wheel processed **10,000 rows in 72 ms**
-on an Apple M4. That’s **8.7× faster** than the default Python reference
-and **21× faster** than the reference with all networks in memory.
+On an Apple M4, rosetta-ptf 0.1.0 processed 10,000 rows in **74 ms with
+pure Rust** and **72 ms with the Python wheel**. Both use the same Rust
+engine. For this batch, they ran **8.5–8.7× faster** than the default Python
+reference and about **21× faster** than the reference with all networks in memory.
 
-| Rows per call | rosetta-ptf 0.1.0 | Python streaming (default) | Python resident |
-| ---: | ---: | ---: | ---: |
-| 1 | **0.037 ms** | 37.2 ms | 3.84 ms |
-| 100 | **0.842 ms** | 47.9 ms | 19.7 ms |
-| 10,000 | **72.3 ms** | 629 ms | 1,538 ms |
+| Rows per call | Pure Rust | Python wheel (Rust) | Python streaming (default) | Python resident |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | **0.037 ms** | **0.037 ms** | 37.2 ms | 3.84 ms |
+| 100 | **0.916 ms** | **0.842 ms** | 47.9 ms | 19.7 ms |
+| 10,000 | **73.7 ms** | **72.3 ms** | 629 ms | 1,538 ms |
 
 Streaming reads all 1,000 networks from DuckDB on every call, so batching
 spreads that cost across rows. Times are medians of seven warm runs using
