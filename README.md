@@ -1,171 +1,134 @@
-# Rosetta version 3-alpha (3a) 
+# Rosetta soil hydraulic properties
 
-Pedotransfer functions by Schaap et al., 2001 and Zhang and Schaap, 2016.
+Rosetta estimates van Genuchten water retention parameters, saturated hydraulic
+conductivity, field capacity and wilting point from soil texture and optional
+measurements. Both packages use the same Rust implementation of Rosetta3 models
+H2–H5. Each model embeds 1,000 trained networks and runs offline without a
+database.
 
-Rosetta predicts van Genuchten soil water retention curve parameters utilizing a
-weighted recalibration of the Rosetta pedotransfer model with improved estimates of hydraulic parameter 
-distributions and summary statistics (Rosetta3). Journal of Hydrology.
+## Install rosetta-ptf
 
-This version of Rosetta has been refactored by Roger Lew (2021) for use as a Python3 package under GNU GPL V2.
+Use `rosetta-ptf` as the package name and `rosetta_ptf` in code. The examples
+below estimate saturated conductivity for the same soil using H3, with 45% sand,
+35% silt, 20% clay and a bulk density of 1.45 g/cm³.
 
-This version of Rosetta has been refactored by Roger Lew and OpenAI Codex (gpt-5-codex high) to use duckdb as replacement for sqlite
+### Python from [PyPI](https://pypi.org/project/rosetta-ptf/)
 
-For more information regrading Rosetta see https://cals.arizona.edu/research/rosetta/
+Use Python 3.10 or later. Pip installs NumPy automatically.
 
-
-## Rust and PyO3
-
-The [Rust implementation](rust/README.md) uses the package name `rosetta-ptf`
-on crates.io and PyPI. Both Rust and Python use `rosetta_ptf` in code.
-Both packages embed the trained H2–H5 ensembles. The Python implementation
-described below remains the reference and supports the older 102–105 models.
-
-Install the [PyPI package](https://pypi.org/project/rosetta-ptf/) with
-`python -m pip install rosetta-ptf`, then use `from rosetta_ptf import Rosetta3`.
-
-## Storage Backend
-
-Rosetta now ships with a DuckDB-backed metadata store (`db/rosetta.duckdb`) replacing the legacy SQLite database. The
-switch eliminates the write-lock contention that arose whenever multiple jobs hit the SQLite file on shared HPC
-filesystems. SQLite hands each connection a shared lock for reads but escalates to `RESERVED` as soon as one writer
-appears; on NFS, Lustre, or GPFS a single long transaction can stall every reader with `database is locked` errors. DuckDB
-keeps those reads lock-free, and Rosetta opens the database in read-only mode by default. 
-
-`sqlite` contains the original database
-
-`db` is the new database extracted from sqlite
-
-You can rebuild the bundled dataset with the helper scripts under `_migration/`:
-
-```bash
-# Export each SQLite table to Parquet (one-off migration step)
-python _migration/dump_sqlite_to_parquet.py
-
-# Create or refresh the DuckDB file from those Parquet tables
-python _migration/create_duckdb.py --replace
+```sh
+python -m pip install rosetta-ptf
 ```
-
-## Installation
-
-Easiest method of installation is to clone to your dist-packages folder.
-
-
-e.g. homebrew Python install on MacOS
-```bash
-% cd /opt/homebrew/lib/python3.9/site-packages/rosetta/
-% git clone https://github.com/rogerlew/rosetta
-% cd ~
-```
-
-## Rosetta can be used from Python
-```python
-> from rosetta import Rosetta
-> import numpy as np
-> ros = Rosetta(model_no=3, debug=False)
-> data = np.array([[35.0, 50.0, 15.0, 0.2]]) # sand, silt, clay, bulk density
-> ros.predict(data)
-{'theta_r': array([0.14238712]), 
- 'theta_s': array([0.7368426]), 
- 'alpha': array([0.00368141]), 
- 'npar': array([1.44084392]), 
- 'ks': array([1047.97575913])}
-```
-
-`data` should be a np.array with shape of nsamp, ninput. The ninput parameters should coorespond to the model.
-
-The `model_no` parameter specifies the Rosetta model.
-
-
-| model_no | Model Name | Input Parameters |
-|----------|------------|------------------|
-| 2 | NEW SSC | sand, silt, clay |
-| 3 | NEW SSC BD | sand, silt, clay, bulk density |
-| 4 | NEW SSC BD TH33 | sand, silt, clay, bulk density, theta at 33 kPa |
-| 5 | NEW SSC BD TH33 TH1500 | (sand, silt, clay, bulk density, theta at 33 kPa and 1500 kPa |
-| 102 | OLD SSC | sand, silt, clay |
-| 103 | OLD SSC BD | sand, silt, clay, bulk density |
-| 104 | OLD SSC BD TH33 | sand, silt, clay, bulk density, theta at 33 kPa |
-| 105 | OLD SSC BD TH33 TH1500 | sand, silt, clay, bulk density, theta at 33 kPa and 1500 kPa |
-
-The expected units are:<br/>
-SSC in weight %<br/>
-BD in g/cm3<br/>
-TH33 and T1500 as cm3/cm3<br/>
-
-## Twarakavi et al., (2009) Wilting Point and Field Capacity Estimates
-```python
->>> ros.predict(data, calc_wilting_point=True, calc_field_capacity=True)
-{'theta_r': array([0.14238712]), 
- 'theta_s': array([0.7368426]), 
- 'alpha': array([0.00368141]), 
- 'npar': array([1.44084392]), 
- 'ks': array([1047.97575913]), 
- 'wp': array([0.2437112]), 
- 'fc': array([0.34023513])}
-```
-
-## Rosetta3 and Rosetta2 classes
-
-The `Rosetta` class is intended to be backwards compatible with the original library. A more pythonic interface is provided by `Rosetta3()` (`Rosetta(model_no=3)` (also `Rosetta2`, `Rosetta4` and `Rosetta5`). These provide a `.predict_kwargs()` method that accepts parameters as arguments and return scalars. By default these will also estimate wilting point and field capacity.
-
-Rosetta2 and Rosetta3 use streaming prediction by default. Streaming evaluates
-one serialized ANN replica at a time and retains only summary accumulators, so
-normal predictions do not keep all replicas in memory. The generic `Rosetta`
-class and Rosetta4/Rosetta5 retain their resident compatibility default; pass
-`streaming=True` to opt those classes into streaming. Pass `streaming=False`
-to any constructor when compatibility with the resident model path is needed.
-The replica-level `predict_raw` API is resident-only and must be called with
-`streaming=False`.
 
 ```python
-> from rosetta import Rosetta3
-> ros = Rosetta3()
-> ros.predict_kwargs(sand=35.0, silt=50.0, clay=15.0, bd=0.2)
-{'theta_r': 0.14238712, 
- 'theta_s': 0.7368426, 
- 'alpha': 0.00368141, 
- 'npar': 1.44084392, 
- 'ks': 1047.97575913,
- 'wp': 0.2437112, 
- 'fc': 0.34023513}
+from rosetta_ptf import Rosetta3
+
+soil = Rosetta3().predict_kwargs(sand=45, silt=35, clay=20, bd=1.45)
+print(f"Ks = {soil['ks']:.3f} cm/day")  # Ks = 14.975 cm/day
 ```
 
-For example, explicit resident mode is available for legacy raw output:
+Version 0.1.0 ships CPython wheels for Linux (glibc 2.28+, x86-64 and ARM64),
+macOS (Intel and Apple Silicon) and Windows (x86-64). If pip builds from source,
+install Rust 1.88 or later first.
+
+### Rust from [crates.io](https://crates.io/crates/rosetta-ptf)
+
+Run this in your Cargo project with Rust 1.88 or later. The crate builds
+independently of Python.
+
+```sh
+cargo add rosetta-ptf
+```
+
+```rust
+use rosetta_ptf::{InputError, Model};
+
+fn main() -> Result<(), InputError> {
+    let soil = Model::H3.predict(&[45.0, 35.0, 20.0, 1.45])?;
+    println!("Ks = {:.3} cm/day", soil.ks); // Ks = 14.975 cm/day
+    Ok(())
+}
+```
+
+See the [package guide](rust/README.md) for batch prediction, uncertainty
+estimates, individual network outputs and input validation.
+
+## Choose a model
+
+| Model | Python class | Rust model | Input columns in order |
+| --- | --- | --- | --- |
+| H2 | `Rosetta2` | `Model::H2` | sand, silt, clay |
+| H3 | `Rosetta3` | `Model::H3` | sand, silt, clay, bd |
+| H4 | `Rosetta4` | `Model::H4` | sand, silt, clay, bd, th33 |
+| H5 | `Rosetta5` | `Model::H5` | sand, silt, clay, bd, th33, th1500 |
+
+Texture fractions are mass percentages. Bulk density (`bd`) is in g/cm³.
+Water contents at 33 and 1,500 kPa (`th33` and `th1500`) are in cm³/cm³.
+For Python batches, supply one row per sample. For example,
+`Rosetta3().predict_raw(rows)["sum_res_bool"][0]` identifies valid H3 rows.
+In Rust, `predict_batch` returns an `InputError` for each invalid row.
+
+## Python reference implementation
+
+The repository also contains the original `rosetta` package. Use it for
+the legacy models 102–105, the command-line interface or comparisons with
+the Rust implementation. Models 102–105 take the same inputs as H2–H5,
+respectively. The reference reads `db/rosetta.duckdb` in read-only mode.
+
+### Set up a source checkout
+
+Use Git LFS and a Python 3.10+ virtual environment. Run these commands from
+the directory where you want to keep the checkout. Stay in the parent
+directory of `rosetta/` so Python can import the package.
+
+```sh
+git clone https://github.com/rogerlew/rosetta.git
+git -C rosetta lfs pull --include="db/rosetta.duckdb"
+python -m pip install numpy duckdb
+```
+
+### Run the reference model
 
 ```python
-> ros = Rosetta3(streaming=False)
-> raw = ros.predict_raw(np.array([[35.0, 50.0, 15.0, 0.2]]), streaming=False)
+import numpy as np
+from rosetta import Rosetta, Rosetta3
+
+rows = np.array([[45.0, 35.0, 20.0, 1.45]])
+model = Rosetta(model_no=3)
+result = model.predict(rows, calc_wilting_point=True, calc_field_capacity=True)
+print(result["ks"])
+
+soil = Rosetta3().predict_kwargs(sand=45, silt=35, clay=20, bd=1.45)
 ```
 
-## CLI interface by calling Rosetta as a module
-```
-%  python3 -m rosetta -h
-usage: __main__.py [-h] [--raw] [--calc_wilting_point] [--calc_field_capacity] [-i INPUT] [-o OUTPUT] model_n
+The reference `Rosetta2` and `Rosetta3` classes stream one network at a time
+by default. The generic `Rosetta`, `Rosetta4` and `Rosetta5` classes keep the
+networks in memory by default. Set `streaming=True` or `False` on the
+constructor to choose a mode. For individual replica outputs, use resident
+mode and disable the summary.
 
-Rosetta 3 pedotransfer function CLI.
-
-positional arguments:
-  model_n
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --raw                 get raw data
-  --calc_wilting_point  calculate wilting point
-  --calc_field_capacity
-                        calculate field capacity
-  -i INPUT, --input INPUT
-                        input from file
-  -o OUTPUT, --output OUTPUT
-                        store predicted data
-
-% python3 -m rosetta 3 -i test_input_H3w.txt -o test_output_H3w.txt
+```python
+model = Rosetta3(streaming=False)
+raw = model.predict_raw(rows, summary_data=False, streaming=False)
 ```
 
-## Tests
+### Run the reference CLI
 
-Two focused regression suites ship with the package:
+```sh
+python -m rosetta --help
+python -m rosetta 3 -i rosetta/tests/input/test_input_H3w.txt -o predictions.csv
+```
 
-- `tests/test_rosetta_regression.py` locks Rosetta2 and Rosetta3 predictions to known baselines so storage changes keep
-  numerical behaviour intact.
-- `tests/test_performance.py` offers an opt-in microbenchmark (`ROSETTA_RUN_BENCHMARKS=1`) that records init/prediction
-  timings, making it easy to track performance across backend updates.
+## Development and provenance
+
+[AGENTS.md](AGENTS.md) covers local builds, regression tests, model extraction
+and releases. The original SQLite files are in `sqlite/`. The scripts in
+[`_migration/`](_migration/) export the SQLite tables to Parquet and rebuild
+the DuckDB reference database.
+
+The [Rosetta project](https://cals.arizona.edu/research/rosetta/) is based on
+the pedotransfer functions of Schaap et al. (2001) and the weighted recalibration
+of Zhang and Schaap (2016). Field capacity and wilting point follow Twarakavi
+et al. (2009). Roger Lew adapted Rosetta version 3-alpha for Python 3 in 2021
+and later migrated the reference database to DuckDB with OpenAI Codex.
+See the [license](license.txt) for the GPL-2.0-or-later terms.

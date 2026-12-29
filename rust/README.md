@@ -5,6 +5,18 @@ the same four ensembles. Each estimate uses 1,000 trained networks in double
 precision. The compiled library contains the weights and scaling coefficients.
 Inference requires no database, model directory or network access.
 
+## Installation
+
+Use `rosetta-ptf` for installation and `rosetta_ptf` in code.
+
+| Package | Command | Requirements |
+| --- | --- | --- |
+| [Python on PyPI](https://pypi.org/project/rosetta-ptf/) | `python -m pip install rosetta-ptf` | Python 3.10+. Pip installs NumPy. |
+| [Rust on crates.io](https://crates.io/crates/rosetta-ptf) | `cargo add rosetta-ptf` | Rust 1.88+. Run inside your Cargo project. |
+
+The Rust crate builds independently of Python. The Python wheels include
+the compiled extension. If pip builds from source, it also needs Rust 1.88+.
+
 ## Inputs
 
 | Model | Input columns, in order |
@@ -22,8 +34,7 @@ the range over which the estimates have been validated against measurements.
 
 ## Rust
 
-For a local checkout, run `cargo add --path /path/to/rosetta/rust` in the
-consuming project. The default Cargo package only builds the Rust library.
+After adding the crate, try this H3 example in `src/main.rs`.
 
 ```rust
 use rosetta_ptf::{InputError, Model};
@@ -46,20 +57,14 @@ predictions in ascending replica sequence.
 
 ## Python
 
-Install on Python 3.10 or later with NumPy as the only runtime dependency.
-
-```sh
-python -m pip install rosetta-ptf
-```
-
-For a source build from the repository root, use `python -m pip install ./rust`
-with Rust 1.88 or later. The extension releases the GIL during inference.
+The extension releases the GIL during inference. Use `predict_kwargs` for
+one sample or `predict` for a batch.
 
 ```python
 from rosetta_ptf import Rosetta, Rosetta3
 
 soil = Rosetta3().predict_kwargs(sand=45, silt=35, clay=20, bd=1.45)
-print(soil["ks"], soil["fc"], soil["wp"])
+print(f"Ks = {soil['ks']:.3f} cm/day")  # Ks = 14.975 cm/day
 
 model = Rosetta(model_no=3)
 rows = [[45, 35, 20, 1.45], [90, 5, 5, 1.60]]
@@ -94,19 +99,24 @@ standard deviation and covariance (divisor 1,000), skewness and excess
 kurtosis. `predict` applies the inverse log transforms to the means before
 calculating wilting point and field capacity.
 
+## Build from a checkout
+
+To use local changes in a Rust project, run
+`cargo add --path /path/to/rosetta/rust` from that project. For Python, run
+`python -m pip install ./rust` from the repository root in a virtual environment.
+
 ## Reproduce and verify
 
-From the repository root, with Rust and Python installed, run the following
-in a virtual environment. DuckDB and pytest are needed for reference checks.
+The reference checks use the Git LFS copy of the DuckDB database. Run the
+following from the repository root with your virtual environment active.
 
 ```sh
+git lfs pull --include="db/rosetta.duckdb"
 python -m pip install "maturin>=1.12,<2" numpy duckdb pytest
-cargo test --manifest-path rust/Cargo.toml
-(cd rust && maturin build --release --sdist --interpreter python)
-python -m pip install --force-reinstall --no-deps rust/target/wheels/*.whl
+cargo test --locked --manifest-path rust/Cargo.toml
+python -m pip install --force-reinstall --no-deps ./rust
 ROSETTA_FULL=1 python -m pytest -qs rust/tests/compare.py tests
 python rust/tools/benchmark.py
-(cd rust && cargo publish --dry-run -p rosetta-ptf)
 ```
 
 The full comparison exercises all 2,134 calibration rows for each model.
