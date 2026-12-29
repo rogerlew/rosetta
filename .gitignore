@@ -4,3 +4,7 @@ __pycache__
 .idea
 duckdb_src
 
+/.venv/
+/rust/target/
+/rust/python/rosetta_rs/*.so
+/rust/python/rosetta_rs/*.pyd

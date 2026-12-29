@@ -13,6 +13,13 @@ This version of Rosetta has been refactored by Roger Lew and OpenAI Codex (gpt-5
 For more information regrading Rosetta see https://cals.arizona.edu/research/rosetta/
 
 
+## Rust and PyO3
+
+The [Rust implementation](rust/README.md) provides the `rosetta-soil` crate and
+the `rosetta-rs` Python distribution (import `rosetta_rs`). Both embed the
+trained H2–H5 ensembles. The Python implementation described below remains the
+reference and supports the older 102–105 models.
+
 ## Storage Backend
 
 Rosetta now ships with a DuckDB-backed metadata store (`db/rosetta.duckdb`) replacing the legacy SQLite database. The

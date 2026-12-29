@@ -1,0 +1,19 @@
+[workspace]
+members = ["bindings"]
+default-members = ["."]
+resolver = "3"
+
+[package]
+name = "rosetta-soil"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Rosetta3 H2–H5 soil hydraulic property estimates from embedded neural network ensembles"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/rogerlew/rosetta"
+keywords = ["soil", "hydrology", "pedotransfer", "rosetta"]
+categories = ["science"]
+include = ["/src/**", "/tests/*.rs", "/models/**", "/README.md", "/LICENSE"]
+
+[dependencies]
+rayon = "1.10"
