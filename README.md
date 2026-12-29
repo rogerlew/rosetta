@@ -8,6 +8,24 @@ database.
 
 **rosetta-ptf 0.1.0** · [Release notes and checksums](https://github.com/rogerlew/rosetta/releases/tag/archive-v0.1.0) · [Source tarball](https://github.com/rogerlew/rosetta/releases/download/archive-v0.1.0/rosetta-ptf-0.1.0-source.tar.gz) · [Version DOI](https://doi.org/10.5281/zenodo.25761769)
 
+## H3 benchmark for Rust and Python
+
+The Rust-backed Python wheel processed **10,000 rows in 72 ms**
+on an Apple M4. That’s **8.7× faster** than the default Python reference
+and **21× faster** than the reference with all networks in memory.
+
+| Rows per call | rosetta-ptf 0.1.0 | Python streaming (default) | Python resident |
+| ---: | ---: | ---: | ---: |
+| 1 | **0.037 ms** | 37.2 ms | 3.84 ms |
+| 100 | **0.842 ms** | 47.9 ms | 19.7 ms |
+| 10,000 | **72.3 ms** | 629 ms | 1,538 ms |
+
+Streaming reads all 1,000 networks from DuckDB on every call, so batching
+spreads that cost across rows. Times are medians of seven warm runs using
+three repeating soil profiles. All seven outputs, including field capacity
+and wilting point, agreed within tolerance.
+[Benchmark details and reproduction](docs/work-packages/20261229_rosetta_rs/tracker.md#h3-benchmark)
+
 ## Install rosetta-ptf
 
 Use `rosetta-ptf` as the package name and `rosetta_ptf` in code. The examples

@@ -30,6 +30,43 @@ the installed wheel was 0.046 ms per single-row call and 89.519 ms per
 synthetic batch of 10,000 rows. The benchmark repeats three soil profiles
 and warms the process before measuring seven runs.
 
+## H3 benchmark
+
+On 2026-12-29 we compared the published macOS wheel with both Python
+reference modes in one process. The earlier timings above used a local
+build. This comparison used an Apple M4, macOS 27.0.1, CPython 3.13.11,
+NumPy 2.6.0 with Accelerate, DuckDB 2.0.1 and rosetta-ptf 0.1.0 from PyPI.
+The reference code at `e3c75e8` matches the original `v0.1.0` tag.
+
+| Rows | Wheel (ms) | Streaming (ms) | Resident (ms) | Speedup vs. streaming | Speedup vs. resident |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.037 | 37.247 | 3.843 | 1,003× | 103× |
+| 100 | 0.842 | 47.861 | 19.745 | 56.8× | 23.5× |
+| 10,000 | 72.282 | 628.794 | 1,537.599 | 8.70× | 21.3× |
+
+Each implementation ran `Rosetta3.predict` on the same NumPy arrays with
+field capacity and wilting point enabled. The batches cycle through three
+synthetic soil profiles. Before timing, the [benchmark](../../../rust/tools/benchmark.py)
+ran one warm-up call per implementation and size and checked all seven
+outputs at relative tolerance 1e-10 and absolute tolerance 1e-11.
+
+Times exclude model construction and input preparation. Each entry is the
+median time per call across seven trials. Each reference trial timed one call.
+Wheel trials timed 100 calls for a single row, 10 calls for a 100-row batch
+and one call for a 10,000-row batch. Speedups use unrounded times.
+
+Streaming loads networks on each call. Resident mode keeps them in memory
+and materializes replica outputs for the full batch.
+
+To reproduce the comparison from the repository root in a fresh Python
+3.13 environment, run the following commands.
+
+```sh
+git lfs pull --include="db/rosetta.duckdb"
+python -m pip install rosetta-ptf==0.1.0 numpy==2.6.0 duckdb==2.0.1
+OPENBLAS_NUM_THREADS=1 python rust/tools/benchmark.py --compare
+```
+
 ## Reproduction
 
 Run from the repository root with the virtual environment active.
