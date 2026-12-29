@@ -6,6 +6,8 @@ measurements. Both packages use the same Rust implementation of Rosetta3 models
 H2–H5. Each model embeds 1,000 trained networks and runs offline without a
 database.
 
+**rosetta-ptf 0.1.0** · [Release notes and checksums](https://github.com/rogerlew/rosetta/releases/tag/archive-v0.1.0) · [Source tarball](https://github.com/rogerlew/rosetta/releases/download/archive-v0.1.0/rosetta-ptf-0.1.0-source.tar.gz) · [Version DOI](https://doi.org/10.5281/zenodo.25761769)
+
 ## Install rosetta-ptf
 
 Use `rosetta-ptf` as the package name and `rosetta_ptf` in code. The examples
@@ -121,10 +123,16 @@ python -m rosetta 3 -i rosetta/tests/input/test_input_H3w.txt -o predictions.csv
 
 ## Citation and source releases
 
-Use [CITATION.cff](CITATION.cff) for software attribution and model references.
-Cite the [version DOI](release/DOIS.md) for an archived release. For versions
-without a verified DOI, give the exact tag and commit. See the
-[release guide](release/README.md) for source archives and offline builds.
+For results from the Python or Rust package, cite the version you used.
+For 0.1.0, cite Lew, Roger (2026). *rosetta-ptf: Rosetta3 soil hydraulic
+properties in Rust and Python* (0.1.0). Zenodo.
+[10.5281/zenodo.25761769](https://doi.org/10.5281/zenodo.25761769).
+
+The [project DOI](https://doi.org/10.5281/zenodo.25761768) covers all versions.
+See [CITATION.cff](CITATION.cff) for the model papers and the
+[release index](release/DOIS.md) for version DOIs and checksums.
+For [offline Rust builds](release/README.md), use the GitHub Release tarball.
+It includes the Git LFS data and locked Cargo dependencies.
 
 ## Development and provenance
 

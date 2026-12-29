@@ -1,0 +1,22 @@
+{
+  "archive": "rosetta-ptf-0.1.0-source.tar.gz",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "checksums_sha256": "ef5c872088e4d5fb96c197977202fac634afb40236a72b44e59acb77f2f0a46b",
+  "concept_doi": "10.5281/zenodo.25761768",
+  "date": "2026-12-29",
+  "dependencies": 30,
+  "license": "GPL-2.0-or-later",
+  "rehearsal": false,
+  "release_url": "https://github.com/rogerlew/rosetta/releases/tag/archive-v0.1.0",
+  "run_id": 52564425235,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "snapshot_sha256": "571d1c719dcd4aa75231a97f8db81553f3cd1aa8c53c3cc2fa733b3ab7f6d835",
+  "source_commit": "3b9023115201227637f04a826ac0f2a21796c9f7",
+  "source_doi": "10.5281/zenodo.25761769",
+  "source_sha256": "04e172099226cf8d04f156a7a63fb23a1ef6225edebebfae51f1c671ce8d8e7b",
+  "source_tag": "archive-v0.1.0",
+  "source_url": "https://github.com/rogerlew/rosetta/releases/download/archive-v0.1.0/rosetta-ptf-0.1.0-source.tar.gz",
+  "verified_utc": "2026-12-29T16:37:31.414809+00:00",
+  "version": "0.1.0",
+  "zenodo_record": "https://zenodo.org/api/records/25761769"
+}

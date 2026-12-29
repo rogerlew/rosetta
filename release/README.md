@@ -116,9 +116,10 @@ This checks the source downloads anonymously, resolves the version DOI,
 checks the Zenodo ZIP checksum and compares every archived file with the
 tested Git tree. LFS pointers and their verified contents are both accepted.
 Review `release/records/$tag.json` and `release/DOIS.md` together. Add the
-verified concept DOI to the root README on the first release. Commit those
-changes to the default branch. Add the version DOI and source checksum to
-the GitHub Release description, then promote the verified release to latest.
+verified concept DOI to the root README on the first release. For each new
+version, update the README release links and citation. Commit those changes
+to the default branch. Add the version DOI and source checksum to the GitHub
+Release description, then promote the verified release to latest.
 
 If Zenodo is delayed, inspect the [webhook delivery](https://github.com/rogerlew/rosetta/settings/hooks)
 and [integration troubleshooting guide](https://help.zenodo.org/docs/vcs/archive-software/vcs-upload/).
